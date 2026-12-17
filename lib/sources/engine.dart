@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/models.dart';
+import '../core/network_limits.dart';
 import '../core/settings.dart';
 import '../data/db.dart';
 import '../data/services.dart';
@@ -11,7 +12,8 @@ import 'sources_store.dart';
 import 'source.dart';
 
 final dioProvider = Provider<Dio>((ref) {
-  return Dio(BaseOptions(
+  // سقف حجم مفروض أثناء البثّ على كل طلبات المصادر والصور.
+  return cappedDio(BaseOptions(
     connectTimeout: const Duration(seconds: 15),
     headers: {'User-Agent': kUserAgent},
   ));
@@ -139,8 +141,36 @@ class SimilarGroup {
   final SourceConfig config;
   final List<MangaItem> items;
   final String? failure; // captcha | down | timeout
-  const SimilarGroup(this.config, this.items, {this.failure});
+  /// العنوان المختصر الذي نجح البحث به بعد فشل/فراغ الكامل.
+  final String? shortenedQuery;
+  const SimilarGroup(this.config, this.items,
+      {this.failure, this.shortenedQuery});
   bool get failed => failure != null;
+}
+
+/// عنوان مختصر للبحث الاحتياطي (v1.3.2): حذف ما بين الأقواس
+/// والعنوان الفرعي بعد : أو - أو | ولواحق الموسم/الجزء، ثم
+/// أول أربع كلمات ذات معنى. دالة نقية قابلة للاختبار.
+String shortenTitleForSearch(String title) {
+  var s = title
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .replaceAll(RegExp(r'\[[^\]]*\]'), ' ')
+      .replaceAll(RegExp(r'【[^】]*】'), ' ');
+  // العنوان الفرعي بعد فاصل واضح.
+  s = s.split(RegExp(r'\s*[:|~]\s+|\s[-–—]\s')).first;
+  s = s.replaceAll(
+      RegExp(
+          r'\b(season|part|vol\.?|volume|chapter|الموسم|الجزء|الفصل)\s*\d+.*$',
+          caseSensitive: false),
+      ' ');
+  const stop = {'the', 'a', 'an', 'of', 'and', 'as', 'to', 'in', 'في', 'من', 'إلى', 'على'};
+  final words = s
+      .split(RegExp(r'\s+'))
+      .map((w) => w.trim())
+      .where((w) => w.length > 1 && !stop.contains(w.toLowerCase()))
+      .toList();
+  if (words.length <= 4) return words.join(' ');
+  return words.take(4).join(' ');
 }
 
 /// ترتيب نتائج مصدر: التطابق التام للعنوان أولًا ثم الاحتواء.
@@ -173,15 +203,45 @@ extension SimilarSearch on SourceEngine {
     final sources = userSources.where((c) => c.enabled).toList();
     if (sources.isEmpty) return;
     Future<SimilarGroup> runOne(SourceConfig config) async {
+      final shortened = shortenTitleForSearch(title);
+      final canShorten = shortened.isNotEmpty &&
+          shortened.toLowerCase() != title.trim().toLowerCase();
+      Future<List<MangaItem>> search(String q) =>
+          searchIn(config, q).timeout(perSourceTimeout);
       try {
-        final items =
-            await searchIn(config, title).timeout(perSourceTimeout);
+        var items = await search(title);
+        String? usedShortened;
+        if (items.isEmpty && canShorten) {
+          // العنوان الكامل فارغ النتائج: جرّب المختصر (v1.3.2).
+          items = await search(shortened);
+          if (items.isNotEmpty) usedShortened = shortened;
+        }
         return SimilarGroup(
-            config, rankSimilar(items, title, excludeKey: excludeKey));
+            config, rankSimilar(items, title, excludeKey: excludeKey),
+            shortenedQuery: usedShortened);
       } on SourceFailure catch (e) {
-        return SimilarGroup(config, const [],
-            failure: e.captcha ? 'captcha' : 'down');
+        if (e.captcha || !canShorten) {
+          return SimilarGroup(config, const [],
+              failure: e.captcha ? 'captcha' : 'down');
+        }
+        // فشل العنوان الكامل: محاولة واحدة بالمختصر قبل الإعلان.
+        try {
+          final items = await search(shortened);
+          return SimilarGroup(
+              config, rankSimilar(items, title, excludeKey: excludeKey),
+              shortenedQuery: items.isEmpty ? null : shortened);
+        } catch (_) {
+          return SimilarGroup(config, const [], failure: 'down');
+        }
       } catch (e) {
+        if (canShorten) {
+          try {
+            final items = await search(shortened);
+            return SimilarGroup(
+                config, rankSimilar(items, title, excludeKey: excludeKey),
+                shortenedQuery: items.isEmpty ? null : shortened);
+          } catch (_) {}
+        }
         final timeout = e.toString().contains('TimeoutException');
         return SimilarGroup(config, const [],
             failure: timeout ? 'timeout' : 'down');

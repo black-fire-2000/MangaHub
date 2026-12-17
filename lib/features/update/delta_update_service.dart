@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/network_limits.dart';
+
 /// One release entry from update.json (produced by scripts/release-delta.sh).
 class UpdateManifest {
   const UpdateManifest({
@@ -118,7 +120,8 @@ class DeltaUpdateService {
     MethodChannel? channel,
     Future<Directory> Function()? updateDirProvider,
   }) : _dio = dio ??
-            Dio(BaseOptions(
+            // سقف حجم: بيان صغير، وAPK/Patch بحد أعلى صريح.
+            cappedDio(BaseOptions(
               connectTimeout: const Duration(seconds: 20),
               receiveTimeout: const Duration(minutes: 5),
             )),

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.3.2: لا حركة cleartext إطلاقًا. كل مصادر
+     sources/mangahub-sources.json تعمل بـ HTTPS (تم التحقق)،
+     فلا استثناء لأي نطاق. مصدر يضيفه المستخدم بـ http://
+     لن يعمل حتى يوفّر HTTPS — هذا مقصود لحماية الكوكيز
+     والمحتوى من التنصت/الحقن على الشبكة. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

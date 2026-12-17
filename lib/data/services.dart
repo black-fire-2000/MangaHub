@@ -335,6 +335,82 @@ class SystemBridge {
     }
   }
 
+  /// FLAG_SECURE: منع لقطات الشاشة وتسجيلها (اختياري، مطفي افتراضيًا).
+  static Future<void> setSecureScreen(bool on) async {
+    try {
+      await _ch.invokeMethod('setSecureScreen', {'on': on});
+    } catch (_) {}
+  }
+
+  /// نسخ ملف content:// إلى مسار محلي بثًّا (دون تحميله في الذاكرة).
+  static Future<bool> copyUriToFile(String uri, String destPath) async {
+    try {
+      return await _ch.invokeMethod<bool>(
+              'copyUriToFile', {'uri': uri, 'destPath': destPath}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// اختيار ملفات أرشيف ونسخها بثًّا إلى ملفات مؤقتة؛
+  /// كل عنصر (الاسم، المسار المحلي) — لا بايتات في الذاكرة.
+  static Future<List<(String, String)>> pickArchiveFiles() async {
+    try {
+      final raw =
+          await _ch.invokeMethod<List<dynamic>>('pickArchiveFiles');
+      return (raw ?? []).map((e) {
+        final m = Map<String, String>.from(
+            (e as Map).map((k, v) => MapEntry(k.toString(), v.toString())));
+        return (m['name'] ?? 'archive.cbz', m['path'] ?? '');
+      }).where((e) => e.$2.isNotEmpty).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// حفظ ملف محلي عبر منتقي النظام بثًّا (تصدير CBZ/PDF).
+  static Future<bool> createFileFromPath(
+      String name, String sourcePath, String mime) async {
+    try {
+      return await _ch.invokeMethod<bool>('createFileFromPath', {
+            'name': name,
+            'sourcePath': sourcePath,
+            'mime': mime,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// نسخ ملف محلي إلى Downloads/MangaHub/subdir بثًّا.
+  static Future<String?> writePublicDownloadFromFile(
+      String subdir, String name, String sourcePath,
+      {String mime = 'application/x-cbz'}) async {
+    try {
+      return await _ch.invokeMethod<String>('writePublicDownloadFromFile', {
+        'subdir': subdir, 'name': name, 'sourcePath': sourcePath,
+        'mime': mime,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// نسخ ملف محلي إلى مجلد SAF اختاره المستخدم بثًّا.
+  static Future<String?> writeToChosenFolderFromFile(String treeUri,
+      String subdir, String name, String sourcePath) async {
+    try {
+      return await _ch.invokeMethod<String>('writeToChosenFolderFromFile', {
+        'treeUri': treeUri, 'subdir': subdir, 'name': name,
+        'sourcePath': sourcePath,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// مساحة الجهاز: [المتوفرة، الكلية] بالبايت.
   static Future<List<int>> storageSpace() async {
     try {
@@ -493,6 +569,7 @@ class BackupService {
           {
             'mangaKey': c.mangaKey, 'url': c.url, 'title': c.title,
             'number': c.number, 'read': c.read, 'lastPage': c.lastPage,
+            'lastPageOffset': c.lastPageOffset,
             'totalPages': c.totalPages, 'readAt': c.readAt,
             // مسار التنزيل يعود مع الاستعادة على نفس الجهاز؛ على
             // جهاز جديد الملف غير موجود فيُعامل كغير منزّل عند الفتح.
@@ -505,6 +582,7 @@ class BackupService {
             'mangaKey': h.mangaKey, 'chapterUrl': h.chapterUrl,
             'chapterTitle': h.chapterTitle,
             'chapterNumber': h.chapterNumber, 'lastPage': h.lastPage,
+            'lastPageOffset': h.lastPageOffset,
             'totalPages': h.totalPages, 'lastReadAt': h.lastReadAt,
           }
       ],
@@ -587,6 +665,9 @@ class BackupService {
               read: Value(j['read'] as bool? ?? false),
               lastPage: Value((j['lastPage'] as num?)?.toInt() ?? 0),
               totalPages: Value((j['totalPages'] as num?)?.toInt() ?? 0),
+              lastPageOffset: Value(
+                  ((j['lastPageOffset'] as num?)?.toDouble() ?? 0)
+                      .clamp(0.0, 1.0)),
               readAt: Value((j['readAt'] as num?)?.toInt() ?? 0),
               downloadPath: Value(j['downloadPath'] as String?),
             ));
@@ -611,6 +692,9 @@ class BackupService {
                   Value((j['chapterNumber'] as num?)?.toDouble() ?? 0),
               lastPage: Value((j['lastPage'] as num?)?.toInt() ?? 0),
               totalPages: Value((j['totalPages'] as num?)?.toInt() ?? 0),
+              lastPageOffset: Value(
+                  ((j['lastPageOffset'] as num?)?.toDouble() ?? 0)
+                      .clamp(0.0, 1.0)),
               lastReadAt: (j['lastReadAt'] as num?)?.toInt() ?? 0,
             ));
       }

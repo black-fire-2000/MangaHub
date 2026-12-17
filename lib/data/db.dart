@@ -36,6 +36,8 @@ class ChapterRows extends Table {
   BoolColumn get read => boolean().withDefault(const Constant(false))();
   IntColumn get lastPage => integer().withDefault(const Constant(0))();
   IntColumn get totalPages => integer().withDefault(const Constant(0))();
+  /// إزاحة داخل الصفحة 0..1 لاستعادة ويبتون دقيقة (v1.3.2).
+  RealColumn get lastPageOffset => real().withDefault(const Constant(0))();
   TextColumn get downloadPath => text().nullable()();
   IntColumn get readAt => integer().withDefault(const Constant(0))();
   @override
@@ -80,6 +82,7 @@ class HistoryRows extends Table {
   RealColumn get chapterNumber => real().withDefault(const Constant(0))();
   IntColumn get lastPage => integer().withDefault(const Constant(0))();
   IntColumn get totalPages => integer().withDefault(const Constant(0))();
+  RealColumn get lastPageOffset => real().withDefault(const Constant(0))();
   IntColumn get lastReadAt => integer()();
   @override
   Set<Column> get primaryKey => {mangaKey};
@@ -113,7 +116,7 @@ class AppDb extends _$AppDb {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -130,6 +133,10 @@ class AppDb extends _$AppDb {
             await m.addColumn(mangaRows, mangaRows.lastKnownChapterAt);
             await m.createTable(playlistRows);
             await m.createTable(playlistItemRows);
+          }
+          if (from < 4) {
+            await m.addColumn(chapterRows, chapterRows.lastPageOffset);
+            await m.addColumn(historyRows, historyRows.lastPageOffset);
           }
         },
       );
@@ -237,6 +244,7 @@ class AppDb extends _$AppDb {
     required String mangaKey, required String chapterUrl,
     required String chapterTitle, required double chapterNumber,
     required int lastPage, required int totalPages,
+    double lastPageOffset = 0,
   }) =>
       transaction(() => _saveProgress(
           mangaKey: mangaKey,
@@ -244,18 +252,21 @@ class AppDb extends _$AppDb {
           chapterTitle: chapterTitle,
           chapterNumber: chapterNumber,
           lastPage: lastPage,
-          totalPages: totalPages));
+          totalPages: totalPages,
+          lastPageOffset: lastPageOffset));
 
   Future<void> _saveProgress({
     required String mangaKey, required String chapterUrl,
     required String chapterTitle, required double chapterNumber,
     required int lastPage, required int totalPages,
+    double lastPageOffset = 0,
   }) async {
     await into(historyRows).insertOnConflictUpdate(HistoryRowsCompanion.insert(
       mangaKey: mangaKey, chapterUrl: chapterUrl,
       chapterTitle: Value(chapterTitle),
       chapterNumber: Value(chapterNumber),
       lastPage: Value(lastPage), totalPages: Value(totalPages),
+      lastPageOffset: Value(lastPageOffset.clamp(0.0, 1.0)),
       lastReadAt: DateTime.now().millisecondsSinceEpoch,
     ));
     final existing = await chapterRow(mangaKey, chapterUrl);
@@ -266,6 +277,7 @@ class AppDb extends _$AppDb {
       number: Value(chapterNumber),
       read: Value(nowRead || (existing?.read ?? false)),
       lastPage: Value(lastPage), totalPages: Value(totalPages),
+      lastPageOffset: Value(lastPageOffset.clamp(0.0, 1.0)),
       downloadPath: Value(existing?.downloadPath),
       readAt: Value(firstRead
           ? DateTime.now().millisecondsSinceEpoch
@@ -326,6 +338,7 @@ class AppDb extends _$AppDb {
       read: Value(existing?.read ?? false),
       lastPage: Value(existing?.lastPage ?? 0),
       totalPages: Value(existing?.totalPages ?? 0),
+      lastPageOffset: Value(existing?.lastPageOffset ?? 0),
       downloadPath: Value(path),
       readAt: Value(existing?.readAt ?? 0),
     ));

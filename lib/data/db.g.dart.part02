@@ -1,4 +1,92 @@
-(p0) => p0
+     RootTableManager<
+          _$AppDb,
+          $MangaRowsTable,
+          MangaRow,
+          $$MangaRowsTableFilterComposer,
+          $$MangaRowsTableOrderingComposer,
+          $$MangaRowsTableAnnotationComposer,
+          $$MangaRowsTableCreateCompanionBuilder,
+          $$MangaRowsTableUpdateCompanionBuilder,
+          (MangaRow, BaseReferences<_$AppDb, $MangaRowsTable, MangaRow>),
+          MangaRow,
+          PrefetchHooks Function()
+        > {
+  $$MangaRowsTableTableManager(_$AppDb db, $MangaRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MangaRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MangaRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MangaRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> coverUrl = const Value.absent(),
+                Value<bool> favourite = const Value.absent(),
+                Value<int> totalReadingSeconds = const Value.absent(),
+                Value<int> addedAt = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<String> genres = const Value.absent(),
+                Value<double> personalRating = const Value.absent(),
+                Value<String> personalReview = const Value.absent(),
+                Value<int> lastKnownChapterAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MangaRowsCompanion(
+                key: key,
+                sourceId: sourceId,
+                url: url,
+                title: title,
+                coverUrl: coverUrl,
+                favourite: favourite,
+                totalReadingSeconds: totalReadingSeconds,
+                addedAt: addedAt,
+                hidden: hidden,
+                genres: genres,
+                personalRating: personalRating,
+                personalReview: personalReview,
+                lastKnownChapterAt: lastKnownChapterAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String sourceId,
+                required String url,
+                required String title,
+                Value<String?> coverUrl = const Value.absent(),
+                Value<bool> favourite = const Value.absent(),
+                Value<int> totalReadingSeconds = const Value.absent(),
+                Value<int> addedAt = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<String> genres = const Value.absent(),
+                Value<double> personalRating = const Value.absent(),
+                Value<String> personalReview = const Value.absent(),
+                Value<int> lastKnownChapterAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MangaRowsCompanion.insert(
+                key: key,
+                sourceId: sourceId,
+                url: url,
+                title: title,
+                coverUrl: coverUrl,
+                favourite: favourite,
+                totalReadingSeconds: totalReadingSeconds,
+                addedAt: addedAt,
+                hidden: hidden,
+                genres: genres,
+                personalRating: personalRating,
+                personalReview: personalReview,
+                lastKnownChapterAt: lastKnownChapterAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
                   e.readTable<$MangaRowsTable, MangaRow>(table),
@@ -38,6 +126,7 @@ typedef $$ChapterRowsTableCreateCompanionBuilder =
       Value<bool> read,
       Value<int> lastPage,
       Value<int> totalPages,
+      Value<double> lastPageOffset,
       Value<String?> downloadPath,
       Value<int> readAt,
       Value<int> rowid,
@@ -51,6 +140,7 @@ typedef $$ChapterRowsTableUpdateCompanionBuilder =
       Value<bool> read,
       Value<int> lastPage,
       Value<int> totalPages,
+      Value<double> lastPageOffset,
       Value<String?> downloadPath,
       Value<int> readAt,
       Value<int> rowid,
@@ -97,6 +187,11 @@ class $$ChapterRowsTableFilterComposer
 
   ColumnFilters<int> get totalPages => $composableBuilder(
     column: $table.totalPages,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lastPageOffset => $composableBuilder(
+    column: $table.lastPageOffset,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -155,6 +250,11 @@ class $$ChapterRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get lastPageOffset => $composableBuilder(
+    column: $table.lastPageOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get downloadPath => $composableBuilder(
     column: $table.downloadPath,
     builder: (column) => ColumnOrderings(column),
@@ -195,6 +295,11 @@ class $$ChapterRowsTableAnnotationComposer
 
   GeneratedColumn<int> get totalPages => $composableBuilder(
     column: $table.totalPages,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get lastPageOffset => $composableBuilder(
+    column: $table.lastPageOffset,
     builder: (column) => column,
   );
 
@@ -242,6 +347,7 @@ class $$ChapterRowsTableTableManager
                 Value<bool> read = const Value.absent(),
                 Value<int> lastPage = const Value.absent(),
                 Value<int> totalPages = const Value.absent(),
+                Value<double> lastPageOffset = const Value.absent(),
                 Value<String?> downloadPath = const Value.absent(),
                 Value<int> readAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -253,6 +359,7 @@ class $$ChapterRowsTableTableManager
                 read: read,
                 lastPage: lastPage,
                 totalPages: totalPages,
+                lastPageOffset: lastPageOffset,
                 downloadPath: downloadPath,
                 readAt: readAt,
                 rowid: rowid,
@@ -266,6 +373,7 @@ class $$ChapterRowsTableTableManager
                 Value<bool> read = const Value.absent(),
                 Value<int> lastPage = const Value.absent(),
                 Value<int> totalPages = const Value.absent(),
+                Value<double> lastPageOffset = const Value.absent(),
                 Value<String?> downloadPath = const Value.absent(),
                 Value<int> readAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -277,6 +385,7 @@ class $$ChapterRowsTableTableManager
                 read: read,
                 lastPage: lastPage,
                 totalPages: totalPages,
+                lastPageOffset: lastPageOffset,
                 downloadPath: downloadPath,
                 readAt: readAt,
                 rowid: rowid,
@@ -320,6 +429,7 @@ typedef $$HistoryRowsTableCreateCompanionBuilder =
       Value<double> chapterNumber,
       Value<int> lastPage,
       Value<int> totalPages,
+      Value<double> lastPageOffset,
       required int lastReadAt,
       Value<int> rowid,
     });
@@ -331,6 +441,7 @@ typedef $$HistoryRowsTableUpdateCompanionBuilder =
       Value<double> chapterNumber,
       Value<int> lastPage,
       Value<int> totalPages,
+      Value<double> lastPageOffset,
       Value<int> lastReadAt,
       Value<int> rowid,
     });
@@ -371,6 +482,11 @@ class $$HistoryRowsTableFilterComposer
 
   ColumnFilters<int> get totalPages => $composableBuilder(
     column: $table.totalPages,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lastPageOffset => $composableBuilder(
+    column: $table.lastPageOffset,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -419,6 +535,11 @@ class $$HistoryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get lastPageOffset => $composableBuilder(
+    column: $table.lastPageOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get lastReadAt => $composableBuilder(
     column: $table.lastReadAt,
     builder: (column) => ColumnOrderings(column),
@@ -457,6 +578,11 @@ class $$HistoryRowsTableAnnotationComposer
 
   GeneratedColumn<int> get totalPages => $composableBuilder(
     column: $table.totalPages,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get lastPageOffset => $composableBuilder(
+    column: $table.lastPageOffset,
     builder: (column) => column,
   );
 
@@ -500,6 +626,7 @@ class $$HistoryRowsTableTableManager
                 Value<double> chapterNumber = const Value.absent(),
                 Value<int> lastPage = const Value.absent(),
                 Value<int> totalPages = const Value.absent(),
+                Value<double> lastPageOffset = const Value.absent(),
                 Value<int> lastReadAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HistoryRowsCompanion(
@@ -509,6 +636,7 @@ class $$HistoryRowsTableTableManager
                 chapterNumber: chapterNumber,
                 lastPage: lastPage,
                 totalPages: totalPages,
+                lastPageOffset: lastPageOffset,
                 lastReadAt: lastReadAt,
                 rowid: rowid,
               ),
@@ -520,6 +648,7 @@ class $$HistoryRowsTableTableManager
                 Value<double> chapterNumber = const Value.absent(),
                 Value<int> lastPage = const Value.absent(),
                 Value<int> totalPages = const Value.absent(),
+                Value<double> lastPageOffset = const Value.absent(),
                 required int lastReadAt,
                 Value<int> rowid = const Value.absent(),
               }) => HistoryRowsCompanion.insert(
@@ -529,6 +658,7 @@ class $$HistoryRowsTableTableManager
                 chapterNumber: chapterNumber,
                 lastPage: lastPage,
                 totalPages: totalPages,
+                lastPageOffset: lastPageOffset,
                 lastReadAt: lastReadAt,
                 rowid: rowid,
               ),

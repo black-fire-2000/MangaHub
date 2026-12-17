@@ -1194,10 +1194,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Future<void> _importArchives(S s, AppDb db) async {
-    final files = await SystemBridge.pickFiles();
+    final files = await SystemBridge.pickArchiveFiles();
     if (files.isEmpty || !mounted) return;
     setState(() => _importing = true);
-    final (ok, errors) = await LocalImport.importArchives(db, files);
+    final (ok, errors) = await LocalImport.importArchiveFiles(db, files);
     if (!mounted) return;
     setState(() => _importing = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

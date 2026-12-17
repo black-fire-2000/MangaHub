@@ -105,6 +105,13 @@ class AppSettings {
   final int librarySort;
   final int libraryFilter;
 
+  // v1.3.2
+  /// FLAG_SECURE: منع لقطات الشاشة والتسجيل (افتراضيًا مطفي).
+  final bool secureScreen;
+  /// عدد النسخ الاحتياطية المحتفظ بها؛ الأقدم يُحذف تلقائيًا.
+  /// 0 = بلا حد.
+  final int backupKeepCount;
+
   const AppSettings({
     this.themeMode = AppThemeMode.dark,
     this.arabic = true,
@@ -175,6 +182,8 @@ class AppSettings {
     this.downloadQuality = 85,
     this.librarySort = 0,
     this.libraryFilter = 0,
+    this.secureScreen = false,
+    this.backupKeepCount = 5,
   });
 
   AppSettings copyWith({
@@ -199,7 +208,7 @@ class AppSettings {
     int? smartDownloadAhead, bool? smartDeleteRead,
     int? weeklyGoalChapters, int? favNotifyIntervalHours,
     int? favNotifyHour, int? autoBackupScheduleDays,
-    int? accentIndex, int? fontIndex, double? uiScale, int? appIconIndex, bool? batterySaver, String? updateManifestUrl, bool? smartNight, int? nightStartHour, int? nightEndHour, int? eyeRestMinutes, bool? splitLongPages, bool? bubbleZoom, int? downloadQuality, int? librarySort, int? libraryFilter,
+    int? accentIndex, int? fontIndex, double? uiScale, int? appIconIndex, bool? batterySaver, String? updateManifestUrl, bool? smartNight, int? nightStartHour, int? nightEndHour, int? eyeRestMinutes, bool? splitLongPages, bool? bubbleZoom, int? downloadQuality, int? librarySort, int? libraryFilter, bool? secureScreen, int? backupKeepCount,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -274,6 +283,8 @@ class AppSettings {
       downloadQuality: downloadQuality ?? this.downloadQuality,
       librarySort: librarySort ?? this.librarySort,
       libraryFilter: libraryFilter ?? this.libraryFilter,
+      secureScreen: secureScreen ?? this.secureScreen,
+      backupKeepCount: backupKeepCount ?? this.backupKeepCount,
     );
   }
 
@@ -326,6 +337,8 @@ class AppSettings {
         'downloadQuality': downloadQuality,
         'librarySort': librarySort,
         'libraryFilter': libraryFilter,
+        'secureScreen': secureScreen,
+        'backupKeepCount': backupKeepCount,
       };
 }
 
@@ -435,6 +448,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
       downloadQuality: (p.getInt('downloadQuality') ?? 85).clamp(10, 100),
       librarySort: p.getInt('librarySort') ?? 0,
       libraryFilter: p.getInt('libraryFilter') ?? 0,
+      secureScreen: p.getBool('secureScreen') ?? false,
+      backupKeepCount: (p.getInt('backupKeepCount') ?? 5).clamp(0, 100),
     );
     if (_pendingBeforeLoad.isNotEmpty) {
       var s = state;
@@ -515,6 +530,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await p.setInt('downloadQuality', s.downloadQuality);
     await p.setInt('librarySort', s.librarySort);
     await p.setInt('libraryFilter', s.libraryFilter);
+    await p.setBool('secureScreen', s.secureScreen);
+    await p.setInt('backupKeepCount', s.backupKeepCount);
     await p.setInt('lastRecommendationNotify', s.lastRecommendationNotify);
     await p.setInt('achievementLevelSeen', s.achievementLevelSeen);
     await p.setString('knownChapters', jsonEncode(s.knownChapters));
@@ -591,6 +608,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
       downloadQuality: state.downloadQuality,
       librarySort: state.librarySort,
       libraryFilter: state.libraryFilter,
+      secureScreen: state.secureScreen,
+      backupKeepCount: state.backupKeepCount,
     );
     _save();
   }
@@ -737,6 +756,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
           downloadQuality: i('downloadQuality', 85).clamp(10, 100),
           librarySort: i('librarySort', 0),
           libraryFilter: i('libraryFilter', 0),
+          secureScreen: b('secureScreen', false),
+          backupKeepCount: i('backupKeepCount', 5).clamp(0, 100),
         ));
   }
 }

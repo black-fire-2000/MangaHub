@@ -2,15 +2,17 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/network_limits.dart';
 import '../core/settings.dart';
 import '../features/update/delta_update_service.dart';
 import '../features/update/delta_update_sheet.dart';
 import '../data/app_lock.dart';
+import '../data/backup_crypto.dart';
+import '../data/backup_rotation.dart';
 import '../data/smart_download.dart';
 import '../data/db.dart';
 import '../data/services.dart';
@@ -749,7 +751,7 @@ class _StorageSettingsPageState extends ConsumerState<StorageSettingsPage> {
             ? 'حجم ذاكرة التخزين المؤقته: ${StorageService.formatBytes(_pages, true)}'
             : 'Cache size: ${StorageService.formatBytes(_pages, false)}',
         onTap: () async {
-          await DefaultCacheManager().emptyCache();
+          await MangaHubCacheManager().emptyCache();
           final cache = await StorageService.cacheDir();
           if (await cache.exists()) {
             await cache.delete(recursive: true);
@@ -1384,7 +1386,7 @@ class MoreSettingsPage extends ConsumerWidget {
                     builder: (_) => const AdminPanelScreen())),
             child: settingRow(
               title: s.ar ? 'حول' : 'About',
-              subtitle: '${s.version}: 1.3.1',
+              subtitle: '${s.version}: 1.3.2',
             ),
           ),
         ]);
@@ -1434,10 +1436,44 @@ class BackupSettingsPage extends ConsumerWidget {
   }
 
   Future<void> _create(BuildContext context, WidgetRef ref, S s) async {
+    // تشفير اختياري بكلمة مرور (v1.3.2): AES-256-GCM حقيقي.
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.ar ? 'إنشاء نسخة احتياطية' : 'Create backup'),
+        content: Text(
+            s.ar
+                ? 'النسخة المشفرة لا تُفتح إلا بكلمة مرورك — لو نسيتها لا يمكن استعادتها إطلاقًا.'
+                : 'An encrypted backup opens only with your password — if you forget it, it cannot be restored at all.',
+            style: const TextStyle(height: 1.6)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.cancel)),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, 'plain'),
+              child: Text(s.ar ? 'بدون تشفير' : 'No encryption')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'encrypted'),
+              child: Text(s.ar ? 'تشفير بكلمة مرور' : 'Encrypt')),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    String? password;
+    if (choice == 'encrypted') {
+      password = await _askNewPassword(context, s);
+      if (password == null || !context.mounted) return;
+    }
     final json = await BackupService.exportJson(
         ref.read(dbProvider), ref.read(settingsProvider),
         sourcesJson: ref.read(userSourcesProvider.notifier).exportJson());
-    final ok = await SystemBridge.createTextFile(_backupName(), json);
+    final content =
+        password == null ? json : BackupCrypto.encrypt(json, password);
+    final name = password == null
+        ? _backupName()
+        : _backupName().replaceFirst('.json', '-encrypted.json');
+    final ok = await SystemBridge.createTextFile(name, content);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(ok
@@ -1446,9 +1482,125 @@ class BackupSettingsPage extends ConsumerWidget {
     }
   }
 
+  Future<String?> _askNewPassword(BuildContext context, S s) async {
+    final first = TextEditingController();
+    final second = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.ar ? 'كلمة مرور النسخة' : 'Backup password'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+              s.ar
+                  ? 'اختر كلمة مرور طويلة لا تنساها. لا تُحفظ في التطبيق ولا يمكن استرجاعها.'
+                  : 'Choose a long password you will not forget. It is never stored and cannot be recovered.',
+              style: const TextStyle(height: 1.6)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: first,
+            obscureText: true,
+            decoration: InputDecoration(
+                labelText: s.ar ? 'كلمة المرور' : 'Password',
+                border: const OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: second,
+            obscureText: true,
+            decoration: InputDecoration(
+                labelText: s.ar ? 'تأكيد كلمة المرور' : 'Confirm password',
+                border: const OutlineInputBorder()),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.cancel)),
+          FilledButton(
+              onPressed: () {
+                if (first.text.length < 6) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                      content: Text(s.ar
+                          ? 'كلمة المرور 6 أحرف على الأقل — والأطول أقوى'
+                          : 'At least 6 characters — longer is stronger')));
+                  return;
+                }
+                if (first.text != second.text) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                      content: Text(s.ar
+                          ? 'كلمتا المرور غير متطابقتين'
+                          : 'Passwords do not match')));
+                  return;
+                }
+                Navigator.pop(ctx, first.text);
+              },
+              child: Text(s.ar ? 'تشفير وحفظ' : 'Encrypt and save')),
+        ],
+      ),
+    );
+    first.dispose();
+    second.dispose();
+    return result;
+  }
+
+  Future<String?> _askRestorePassword(BuildContext context, S s) async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.ar ? 'نسخة مشفرة' : 'Encrypted backup'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+              s.ar
+                  ? 'هذه النسخة مشفرة. أدخل كلمة مرورها لفكّها واستعادتها.'
+                  : 'This backup is encrypted. Enter its password to decrypt and restore it.',
+              style: const TextStyle(height: 1.6)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: controller,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+                labelText: s.ar ? 'كلمة المرور' : 'Password',
+                border: const OutlineInputBorder()),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: Text(s.ar ? 'فك التشفير' : 'Decrypt')),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
   Future<void> _restoreFromText(
-      BuildContext context, WidgetRef ref, S s, String? text) async {
-    if (text == null || text.isEmpty) return;
+      BuildContext context, WidgetRef ref, S s, String? rawText) async {
+    if (rawText == null || rawText.isEmpty) return;
+    var text = rawText;
+    // نسخة مشفرة: كلمة مرور وفك تشفير قبل أي استبدال. النسخ
+    // القديمة غير المشفرة تمر كما كانت (توافق كامل).
+    if (BackupCrypto.isEncrypted(text)) {
+      final password = await _askRestorePassword(context, s);
+      if (password == null || !context.mounted) return;
+      try {
+        text = BackupCrypto.decrypt(text, password);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(s.ar
+                  ? 'كلمة المرور غير صحيحة أو الملف تالف'
+                  : 'Wrong password or corrupt file')));
+        }
+        return;
+      }
+    }
+    if (!context.mounted) return;
     // الاستعادة تستبدل المكتبة كلها: تأكيد صريح قبل أي مسح.
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1750,6 +1902,35 @@ class BackupSettingsPage extends ConsumerWidget {
               },
             ),
             settingRow(
+              title: s.ar
+                  ? 'عدد النسخ المحتفظ بها'
+                  : 'Backups to keep',
+              subtitle: settings.backupKeepCount <= 0
+                  ? (s.ar
+                      ? 'بلا حد — لا حذف تلقائي'
+                      : 'Unlimited — no automatic deletion')
+                  : (s.ar
+                      ? 'أحدث ${settings.backupKeepCount} نسخ، والأقدم يُحذف تلقائيًا'
+                      : 'Newest ${settings.backupKeepCount}, older ones deleted automatically'),
+              onTap: () async {
+                final options = [3, 5, 10, 20, 0];
+                final names = s.ar
+                    ? ['3 نسخ', '5 نسخ', '10 نسخ', '20 نسخة', 'بلا حد']
+                    : ['3', '5', '10', '20', 'Unlimited'];
+                final current = options.indexOf(settings.backupKeepCount);
+                final v = await pickOption(
+                    context,
+                    s.ar ? 'عدد النسخ المحتفظ بها' : 'Backups to keep',
+                    names,
+                    current < 0 ? 1 : current,
+                    s);
+                if (v != null) {
+                  notifier.update(
+                      (st) => st.copyWith(backupKeepCount: options[v]));
+                }
+              },
+            ),
+            settingRow(
               title: s.ar ? 'انسخ الآن' : 'Back up now',
               trailing: Icon(Icons.backup_rounded, color: calmBlue),
               onTap: () async {
@@ -1772,11 +1953,39 @@ class BackupSettingsPage extends ConsumerWidget {
                           title:
                               s.ar ? 'حول النسخ الاحتياطي' : 'About backups',
                           body: s.ar
-                              ? 'النسخة الاحتياطية ملف JSON يحفظ مكتبتك وفئات المفضلة وتقدم القراءة والسجل والإحصائيات والإعدادات وسجل البحث. لا يحفظ الفصول المنزّلة نفسها ولا كوكيز تحقق المصادر. الاستعادة تستبدل البيانات الحالية بما في النسخة. النسخ التلقائي يحفظ نسخة في المجلد الذي اخترته مرة في الأسبوع عند فتح التطبيق.'
-                              : 'A backup is a JSON file holding your library, favourite categories, reading progress, history, statistics, settings and search history. It does not hold downloaded chapters or source verification cookies. Restoring replaces current data with the backup. Automatic backup saves a copy to your chosen folder once a week when the app opens.',
+                              ? 'النسخة الاحتياطية ملف JSON يحفظ مكتبتك وفئات المفضلة وتقدم القراءة والسجل والإحصائيات والإعدادات وسجل البحث. لا يحفظ الفصول المنزّلة نفسها ولا كوكيز تحقق المصادر. الاستعادة تستبدل البيانات الحالية بما في النسخة. النسخ التلقائي يحفظ نسخة في المجلد الذي اخترته مرة في الأسبوع عند فتح التطبيق، ويحتفظ بالعدد الذي اخترته ويحذف الأقدم تلقائيًا. النسخة اليدوية يمكن تشفيرها بكلمة مرور (AES-256-GCM)؛ النسخ التلقائية غير مشفرة لأن كلمة المرور لا تُحفظ في التطبيق أبدًا.'
+                              : 'A backup is a JSON file holding your library, favourite categories, reading progress, history, statistics, settings and search history. It does not hold downloaded chapters or source verification cookies. Restoring replaces current data with the backup. Automatic backup saves a copy to your chosen folder once a week when the app opens, keeping the number you chose and deleting older ones. A manual backup can be encrypted with a password (AES-256-GCM); automatic backups are not encrypted because the password is never stored in the app.',
                         ))),
           ),
         ]);
+  }
+}
+
+/// تدوير النسخ (v1.3.2): حذف الأقدم فوق العدد الذي اختاره
+/// المستخدم، في مكان النسخ التلقائي نفسه فقط، وملفات
+/// mangahub-backup-* وحدها — لا يُمس أي ملف آخر.
+Future<void> _rotateBackups(AppSettings settings) async {
+  final keep = settings.backupKeepCount;
+  if (keep <= 0) return;
+  try {
+    final folder = settings.autoBackupFolderUri;
+    final List<Map<String, String>> files;
+    if (folder != null && folder.isNotEmpty) {
+      files = await SystemBridge.listFolderFiles(folder);
+    } else {
+      files = await SystemBridge.listPublicBackups();
+    }
+    final byName = {
+      for (final f in files)
+        if (f['name'] != null && f['uri'] != null) f['name']!: f['uri']!
+    };
+    final sorted = sortBackupsNewestFirst(byName.keys);
+    for (final name in backupsToDelete(sorted, keep)) {
+      final uri = byName[name];
+      if (uri != null) await SystemBridge.deleteUri(uri);
+    }
+  } catch (e) {
+    ErrorLog.log('backup rotation: $e');
   }
 }
 
@@ -1812,6 +2021,7 @@ Future<void> runAutoBackup(WidgetRef ref, {bool force = false}) async {
       ref
           .read(settingsProvider.notifier)
           .update((st) => st.copyWith(lastAutoBackup: now));
+      await _rotateBackups(settings);
     }
   } catch (e) {
     ErrorLog.log('auto backup: $e');
@@ -1950,6 +2160,14 @@ class _LockSettingsPageState extends ConsumerState<LockSettingsPage> {
             },
           ),
           const Divider(height: 36),
+          switchRow(
+            s.ar ? 'حماية الشاشة' : 'Screen protection',
+            settings.secureScreen,
+            (v) => notifier.update((st) => st.copyWith(secureScreen: v)),
+            subtitle: s.ar
+                ? 'منع لقطات الشاشة والتسجيل ومعاينة المهام الأخيرة (مطفي افتراضيًا)'
+                : 'Block screenshots, recording and recent-apps preview (off by default)',
+          ),
           settingRow(
             title: s.ar ? 'المكتبة المخفية' : 'Hidden library',
             subtitle: s.ar

@@ -8,13 +8,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart' show Options, ResponseType;
 import 'package:flutter/services.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
+import '../core/network_limits.dart';
 import '../core/settings.dart';
+import '../data/cbz_stream.dart';
 import '../data/downloads.dart';
+import '../data/reader_position.dart';
 import '../data/local_import.dart';
 import '../data/services.dart';
 import '../data/smart_download.dart';
@@ -46,7 +48,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     with WidgetsBindingObserver {
   late int _chapterIndex;
   List<String> _pages = [];
-  List<Uint8List> _cbzPages = [];
+  ChapterPages? _localPages;
+  double _currentOffset = 0; // إزاحة داخل الصفحة 0..1 (ويبتون)
+  final Map<int, GlobalKey> _pageKeys = {};
+  WebtoonPosition? _restoreTarget;
+  final List<Timer> _restoreTimers = [];
+  bool _restoreCancelled = false;
   bool _loading = true;
   String? _error;
   bool _barsVisible = false;
@@ -62,7 +69,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   bool _celebrating = false;
   int _celebrationLevel = 0;
   static const _volumeChannel = MethodChannel('mangahub/volume');
-  final _cacheManager = DefaultCacheManager();
+  final _cacheManager = MangaHubCacheManager();
   final Set<String> _preloading = {};
   int _loadGeneration = 0; // يمنع نتيجة فصل قديم من الكتابة فوق جديد
   bool _flushing = false;
@@ -70,7 +77,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   String? _widgetCoverKey;
 
   ChapterItem get _chapter => widget.args.chapters[_chapterIndex];
-  int get _total => _cbzPages.isNotEmpty ? _cbzPages.length : _pages.length;
+  int get _total => _localPages?.length ?? _pages.length;
 
   @override
   void initState() {
@@ -219,6 +226,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         chapterNumber: _chapter.number,
         lastPage: _currentPage,
         totalPages: _total,
+        lastPageOffset:
+            _mode == ReaderMode.webtoon ? _currentOffset : 0,
       );
       await _updateContinueWidget();
       final settings = ref.read(settingsProvider);
@@ -278,6 +287,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _autoScrollTimer?.cancel();
+    for (final timer in _restoreTimers) {
+      timer.cancel();
+    }
+    _localPages?.close();
     _volumeChannel.invokeMethod('setEnabled', false);
     _volumeChannel.setMethodCallHandler(null);
     _flushTimeAndProgress();
@@ -297,18 +310,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     });
     try {
       final settings = ref.read(settingsProvider);
+      _localPages?.close();
+      _localPages = null;
+      _pageKeys.clear();
       if (widget.args.item.sourceId == LocalImport.sourceId) {
-        _cbzPages = await LocalImport.readChapterPages(_chapter.url);
+        _localPages = await LocalImport.openChapterPages(_chapter.url);
         _pages = [];
       } else if (widget.args.cbzPath != null &&
           _chapterIndex == widget.args.chapterIndex) {
-        _cbzPages = await DownloadService.readCbz(widget.args.cbzPath!);
+        _localPages = await DownloadService.openCbz(widget.args.cbzPath!);
         _pages = [];
       } else {
         if (settings.wifiOnlyPages && !await SystemBridge.isWifi()) {
           throw const SourceFailure('wifi', 'wifi-only');
         }
-        _cbzPages = [];
         final engine = ref.read(engineProvider);
         _pages = await engine.pages(widget.args.item, _chapter);
       }
@@ -316,6 +331,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       if (_total > 0 && _currentPage >= _total) {
         _currentPage = _total - 1;
       }
+      // إزاحة داخل الصفحة المحفوظة لهذا الفصل (v1.3.2).
+      try {
+        final row = await ref
+            .read(dbProvider)
+            .chapterRow(widget.args.item.key, _chapter.url);
+        if (row != null && row.lastPage == _currentPage) {
+          _currentOffset = row.lastPageOffset.clamp(0.0, 1.0);
+        }
+      } catch (_) {}
+      if (!mounted || generation != _loadGeneration) return;
       setState(() => _loading = false);
       _restoreWebtoonPosition();
       _preloadAround(_currentPage);
@@ -340,8 +365,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (!settings.webtoonAutoDetect || settings.webtoonAlways) return;
     if (_mode == ReaderMode.webtoon) return;
     ImageProvider provider;
-    if (_cbzPages.isNotEmpty) {
-      provider = MemoryImage(_cbzPages.first);
+    if (_localPages != null && _localPages!.length > 0) {
+      provider = MemoryImage(_localPages!.pageAt(0));
     } else if (_pages.isNotEmpty) {
       provider = CachedNetworkImageProvider(_pages.first,
           headers:
@@ -363,19 +388,103 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     stream.addListener(listener);
   }
 
-  /// استعادة موضع الصفحة في الويبتون: تمرير لنسبة الصفحة من
-  /// الفصل بعد أول إطار (الصور تُحمَّل تدريجيًا فالنسبة تقريبية
-  /// ثم تستقر)، بدل البدء من الأعلى وفقدان الموضع.
-  void _restoreWebtoonPosition() {
-    if (_mode != ReaderMode.webtoon || _currentPage <= 0 || _total <= 1) {
-      return;
+  /// أبعاد الصفحات المبنية حاليًا بإحداثيات محتوى التمرير.
+  ({Map<int, double> tops, Map<int, double> heights}) _pageExtents() {
+    final tops = <int, double>{};
+    final heights = <int, double>{};
+    if (!_scroll.hasClients) return (tops: tops, heights: heights);
+    final viewportTop = _scroll.position.pixels;
+    final viewportBox =
+        _scroll.position.context.storageContext.findRenderObject();
+    final viewportGlobalTop = viewportBox is RenderBox
+        ? viewportBox.localToGlobal(Offset.zero).dy
+        : 0.0;
+    for (final entry in _pageKeys.entries) {
+      final ctx = entry.value.currentContext;
+      if (ctx == null) continue;
+      final box = ctx.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) continue;
+      final topOnScreen =
+          box.localToGlobal(Offset.zero).dy - viewportGlobalTop;
+      tops[entry.key] = viewportTop + topOnScreen;
+      heights[entry.key] = box.size.height;
     }
-    final fraction = _currentPage / (_total - 1);
+    return (tops: tops, heights: heights);
+  }
+
+  /// قياس الموضع الحالي بدقة: صفحة + إزاحة داخلها (v1.3.2)،
+  /// بدل نسبة تقريبية من الفصل كله.
+  void _measureWebtoonPosition() {
+    if (!_scroll.hasClients || _total == 0) return;
+    final extents = _pageExtents();
+    final pos = positionFromExtents(
+        tops: extents.tops,
+        heights: extents.heights,
+        scrollOffset: _scroll.offset);
+    if (pos == null) return;
+    _currentOffset = pos.offsetInPage;
+    if (pos.page != _currentPage) _onPageChanged(pos.page);
+  }
+
+  /// استعادة موضع الويبتون الكاملة (v1.3.2): قفزة تقريبية أولى
+  /// ثم تصحيحات متكررة نحو الصفحة+الإزاحة المحفوظة كلما استقرت
+  /// أبعاد الصور المحمّلة، حتى يستقر الموضع أو يمرّر المستخدم.
+  void _restoreWebtoonPosition() {
+    if (_mode != ReaderMode.webtoon || _total <= 1) return;
+    if (_currentPage <= 0 && _currentOffset <= 0) return;
+    _restoreTarget = WebtoonPosition(_currentPage, _currentOffset);
+    _restoreCancelled = false;
+    for (final timer in _restoreTimers) {
+      timer.cancel();
+    }
+    _restoreTimers.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
+      if (!mounted || !_scroll.hasClients || _restoreCancelled) return;
       final extent = _scroll.position.maxScrollExtent;
-      if (extent > 0) _scroll.jumpTo(extent * fraction);
+      if (extent > 0 && _total > 1) {
+        _scroll.jumpTo(extent * (_currentPage / (_total - 1)));
+      }
+      _correctRestore();
     });
+    // الصور فوق الموضع تُحمَّل تدريجيًا وتغيّر الارتفاعات؛
+    // صحّح على دفعات قصيرة ما لم يتدخل المستخدم.
+    for (final ms in [120, 350, 700, 1200, 2000, 3200]) {
+      _restoreTimers.add(Timer(Duration(milliseconds: ms), () {
+        if (mounted && !_restoreCancelled) _correctRestore();
+      }));
+    }
+  }
+
+  void _correctRestore() {
+    final target = _restoreTarget;
+    if (target == null || !_scroll.hasClients) return;
+    final ctx = _pageKeys[target.page]?.currentContext;
+    final box = ctx?.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      final viewportBox =
+          _scroll.position.context.storageContext.findRenderObject();
+      final viewportGlobalTop = viewportBox is RenderBox
+          ? viewportBox.localToGlobal(Offset.zero).dy
+          : 0.0;
+      final delta = restoreDelta(
+          pageTopOnScreen:
+              box.localToGlobal(Offset.zero).dy - viewportGlobalTop,
+          pageHeight: box.size.height,
+          offsetInPage: target.offsetInPage);
+      if (delta.abs() > 1) {
+        final next = (_scroll.offset + delta)
+            .clamp(0.0, _scroll.position.maxScrollExtent);
+        _scroll.jumpTo(next.toDouble());
+      }
+      _currentPage = target.page;
+      _currentOffset = target.offsetInPage;
+    } else {
+      // الصفحة المستهدفة غير مبنية بعد: اقترب بالنسبة التقديرية.
+      final extent = _scroll.position.maxScrollExtent;
+      if (extent > 0 && _total > 1) {
+        _scroll.jumpTo(extent * (target.page / (_total - 1)));
+      }
+    }
   }
 
   void _saveProgressSoon() {
@@ -453,6 +562,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     setState(() {
       _chapterIndex = next;
       _currentPage = 0;
+      _currentOffset = 0;
+      _restoreTarget = null;
+      _restoreCancelled = true;
     });
     if (_page.hasClients) _page.jumpToPage(0);
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -575,11 +687,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       PageFit.fitScreen || PageFit.fitHeight => size.height,
       _ => null,
     };
-    if (_cbzPages.isNotEmpty) {
+    if (_localPages != null) {
+      final bytes = _localPages!.pageAt(index);
       if (settings.splitLongPages && _mode == ReaderMode.webtoon) {
-        return _SplitBytesImage(bytes: _cbzPages[index], width: size.width);
+        return _SplitBytesImage(bytes: bytes, width: size.width);
       }
-      return Image.memory(_cbzPages[index],
+      return Image.memory(bytes,
           width: size.width, height: height, fit: fit,
           cacheWidth: (size.width * dpr).round(),
           gaplessPlayback: true);
@@ -678,13 +791,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       case ReaderMode.webtoon:
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
+            if (n is ScrollStartNotification && n.dragDetails != null) {
+              // تمرير المستخدم يلغي تصحيحات الاستعادة فورًا.
+              _restoreCancelled = true;
+            }
             if (n is ScrollUpdateNotification && _total > 0) {
-              final extent = _scroll.position.maxScrollExtent;
-              if (extent > 0) {
-                final idx =
-                    ((_scroll.offset / extent) * (_total - 1)).round();
-                if (idx != _currentPage) _onPageChanged(idx);
-              }
+              _measureWebtoonPosition();
+              _saveProgressSoon();
+            }
+            if (n is ScrollEndNotification && _total > 0) {
+              _measureWebtoonPosition();
+              _saveProgressSoon();
             }
             return false;
           },
@@ -692,7 +809,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             controller: _scroll,
             physics: const BouncingScrollPhysics(),
             itemCount: _total,
-            itemBuilder: (_, i) => _pageImage(i, settings),
+            itemBuilder: (_, i) => KeyedSubtree(
+                key: _pageKeys.putIfAbsent(i, GlobalKey.new),
+                child: _pageImage(i, settings)),
           ),
         );
       case ReaderMode.rtl:
@@ -1016,7 +1135,7 @@ class _SplitBytesImageState extends State<_SplitBytesImage> {
 class _SplitNetworkImage extends StatefulWidget {
   final String url;
   final Map<String, String> headers;
-  final DefaultCacheManager cacheManager;
+  final MangaHubCacheManager cacheManager;
   final double width;
   const _SplitNetworkImage({
     required this.url,

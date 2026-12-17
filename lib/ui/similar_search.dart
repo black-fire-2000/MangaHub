@@ -66,6 +66,7 @@ class _SimilarSearchScreenState
                 .where((it) => !_hiddenKeys.contains(it.key))
                 .toList(),
             failure: group.failure,
+            shortenedQuery: group.shortenedQuery,
           ));
         });
       },
@@ -291,11 +292,23 @@ class _SimilarSearchScreenState
       SourceIcon(config: config ?? group.config, size: 38),
       const SizedBox(width: 11),
       Expanded(
-        child: Text(group.config.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                fontSize: 16.5, fontWeight: FontWeight.w800)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(group.config.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 16.5, fontWeight: FontWeight.w800)),
+            if (group.shortenedQuery != null)
+              Text(
+                  s.ar
+                      ? 'بالعنوان المختصر «${group.shortenedQuery}»'
+                      : 'Via shortened title “${group.shortenedQuery}”',
+                  style: TextStyle(
+                      fontSize: 12, color: Colors.grey.shade500)),
+          ],
+        ),
       ),
       Container(
         padding:

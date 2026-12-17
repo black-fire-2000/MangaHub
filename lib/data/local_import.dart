@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/models.dart';
+import 'cbz_stream.dart';
 import 'db.dart';
 import 'services.dart';
 
@@ -78,28 +79,41 @@ class LocalImport {
         .toList();
   }
 
-  /// استيراد ملفات أرشيف مختارة؛ كل ملف مانجا بفصل واحد.
+  /// استيراد ملفات أرشيف مختارة (مسارات محلية مؤقتة من منتقي
+  /// النظام)؛ كل ملف مانجا بفصل واحد. النسخ والتحقق بثًّا:
+  /// لا يُحمَّل الأرشيف في الذاكرة (v1.3.2).
   /// يرجع (عدد المستورد، أخطاء لكل ملف تالف).
-  static Future<(int, List<String>)> importArchives(
-      AppDb db, List<(String, Uint8List)> files) async {
+  static Future<(int, List<String>)> importArchiveFiles(
+      AppDb db, List<(String, String)> files) async {
     var ok = 0;
     final errors = <String>[];
     final base = await _base();
-    for (final (name, bytes) in files) {
+    for (final (name, path) in files) {
       try {
         if (!isArchive(name)) {
           throw FormatException('صيغة غير مدعومة (CBZ أو ZIP فقط): $name');
         }
-        final images = archiveImages(name, bytes);
+        final source = File(path);
+        if (!await source.exists()) {
+          throw FormatException('تعذر قراءة الملف: $name');
+        }
+        // تحقق كسول: الفهرس فقط + أول صفحة للغلاف.
+        final pages = FileCbzPages.open(source,
+            isImage: isImage,
+            compare: naturalCompare,
+            maxPages: 3000,
+            maxTotalBytes: 800 * 1024 * 1024);
+        final coverBytes = pages.pageAt(0);
+        pages.close();
         final title = _titleOf(name);
         final id = '${DateTime.now().millisecondsSinceEpoch}-$ok';
         final dir = Directory(p.join(base.path, id));
         await dir.create(recursive: true);
         final archiveFile =
             File(p.join(dir.path, '001 - ${_safe(title)}.cbz'));
-        await archiveFile.writeAsBytes(bytes, flush: true);
+        await source.copy(archiveFile.path);
         final cover = File(p.join(dir.path, 'cover.jpg'));
-        await cover.writeAsBytes(images.first.$2, flush: true);
+        await cover.writeAsBytes(coverBytes, flush: true);
         await db.upsertManga(
           key: '$sourceId|${dir.path}',
           sourceId: sourceId,
@@ -163,13 +177,20 @@ class LocalImport {
         ..sort((a, b) => naturalCompare(a['path'] ?? '', b['path'] ?? ''));
       try {
         if (items.length == 1 && isArchive(items.first['path'] ?? '')) {
-          final bytes = await SystemBridge.readUriBytes(items.first['uri']!);
-          if (bytes == null) throw FormatException('تعذر قراءة $key');
-          final images = archiveImages(key, bytes);
-          coverBytes ??= images.first.$2;
+          // نسخ متدفق من SAF إلى ملف الفصل مباشرة (v1.3.2).
           final name =
               '${index.toString().padLeft(3, '0')} - ${_titleOf(key)}.cbz';
-          await File(p.join(dir.path, name)).writeAsBytes(bytes, flush: true);
+          final dest = File(p.join(dir.path, name));
+          final copied = await SystemBridge.copyUriToFile(
+              items.first['uri']!, dest.path);
+          if (!copied) throw FormatException('تعذر قراءة $key');
+          final pages = FileCbzPages.open(dest,
+              isImage: isImage,
+              compare: naturalCompare,
+              maxPages: 3000,
+              maxTotalBytes: 800 * 1024 * 1024);
+          coverBytes ??= pages.pageAt(0);
+          pages.close();
         } else {
           final chapterName = key.isEmpty
               ? 'الفصل $index'
@@ -179,14 +200,19 @@ class LocalImport {
           await chapterDir.create(recursive: true);
           var page = 0;
           for (final item in items) {
-            final bytes = await SystemBridge.readUriBytes(item['uri']!);
-            if (bytes == null || bytes.isEmpty) continue;
-            page++;
-            coverBytes ??= bytes;
             final ext = p.extension(item['name'] ?? '.jpg');
-            await File(p.join(chapterDir.path,
-                    '${page.toString().padLeft(4, '0')}$ext'))
-                .writeAsBytes(bytes, flush: true);
+            final dest = File(p.join(chapterDir.path,
+                '${(page + 1).toString().padLeft(4, '0')}$ext'));
+            final copied = await SystemBridge.copyUriToFile(
+                item['uri']!, dest.path);
+            if (!copied || await dest.length() == 0) {
+              try {
+                await dest.delete();
+              } catch (_) {}
+              continue;
+            }
+            page++;
+            coverBytes ??= await dest.readAsBytes();
           }
           if (page == 0) {
             await chapterDir.delete(recursive: true);
@@ -250,8 +276,9 @@ class LocalImport {
     return chapters;
   }
 
-  /// صفحات فصل محلي (أرشيف أو مجلد صور) مرتبة طبيعيًا.
-  static Future<List<Uint8List>> readChapterPages(String path) async {
+  /// فتح فصل محلي (أرشيف أو مجلد صور) بوصول كسول صفحةً صفحة
+  /// دون تحميل الفصل كله في الذاكرة (v1.3.2).
+  static Future<ChapterPages> openChapterPages(String path) async {
     if (await FileSystemEntity.isDirectory(path)) {
       final files = <File>[];
       await for (final e in Directory(path).list()) {
@@ -261,15 +288,27 @@ class LocalImport {
       if (files.isEmpty) {
         throw const FormatException('لا صور في هذا الفصل');
       }
-      return Future.wait(files.map((f) => f.readAsBytes()));
+      return DirectoryPages(files);
     }
     final file = File(path);
     if (!await file.exists()) {
       throw const FormatException('ملف الفصل غير موجود');
     }
-    return archiveImages(p.basename(path), await file.readAsBytes())
-        .map((e) => e.$2)
-        .toList();
+    return FileCbzPages.open(file,
+        isImage: isImage,
+        compare: naturalCompare,
+        maxPages: 3000,
+        maxTotalBytes: 800 * 1024 * 1024);
+  }
+
+  /// كل صفحات فصل محلي (توافق فقط؛ القارئ يستخدم [openChapterPages]).
+  static Future<List<Uint8List>> readChapterPages(String path) async {
+    final pages = await openChapterPages(path);
+    try {
+      return [for (var i = 0; i < pages.length; i++) pages.pageAt(i)];
+    } finally {
+      pages.close();
+    }
   }
 
   /// بحث داخل المانجا المحلية المستوردة بالعنوان.

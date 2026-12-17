@@ -38,6 +38,10 @@ class MangaHubApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     applyAccent(settings.accentIndex);
+    // FLAG_SECURE اختياري (مطفي افتراضيًا) — يُطبق فور تغيّره.
+    if (settings.loaded) {
+      SystemBridge.setSecureScreen(settings.secureScreen);
+    }
     const fontFamilies = ['PlexArabic', 'Cairo', 'Tajawal', 'Amiri'];
     final fontFamily =
         fontFamilies[settings.fontIndex.clamp(0, fontFamilies.length - 1)];

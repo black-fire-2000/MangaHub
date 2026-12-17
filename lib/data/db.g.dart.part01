@@ -845,6 +845,18 @@ class $ChapterRowsTable extends ChapterRows
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _lastPageOffsetMeta = const VerificationMeta(
+    'lastPageOffset',
+  );
+  @override
+  late final GeneratedColumn<double> lastPageOffset = GeneratedColumn<double>(
+    'last_page_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _downloadPathMeta = const VerificationMeta(
     'downloadPath',
   );
@@ -875,6 +887,7 @@ class $ChapterRowsTable extends ChapterRows
     read,
     lastPage,
     totalPages,
+    lastPageOffset,
     downloadPath,
     readAt,
   ];
@@ -938,6 +951,15 @@ class $ChapterRowsTable extends ChapterRows
         totalPages.isAcceptableOrUnknown(data['total_pages']!, _totalPagesMeta),
       );
     }
+    if (data.containsKey('last_page_offset')) {
+      context.handle(
+        _lastPageOffsetMeta,
+        lastPageOffset.isAcceptableOrUnknown(
+          data['last_page_offset']!,
+          _lastPageOffsetMeta,
+        ),
+      );
+    }
     if (data.containsKey('download_path')) {
       context.handle(
         _downloadPathMeta,
@@ -990,6 +1012,10 @@ class $ChapterRowsTable extends ChapterRows
         DriftSqlType.int,
         data['${effectivePrefix}total_pages'],
       )!,
+      lastPageOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}last_page_offset'],
+      )!,
       downloadPath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}download_path'],
@@ -1015,6 +1041,9 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
   final bool read;
   final int lastPage;
   final int totalPages;
+
+  /// إزاحة داخل الصفحة 0..1 لاستعادة ويبتون دقيقة (v1.3.2).
+  final double lastPageOffset;
   final String? downloadPath;
   final int readAt;
   const ChapterRow({
@@ -1025,6 +1054,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     required this.read,
     required this.lastPage,
     required this.totalPages,
+    required this.lastPageOffset,
     this.downloadPath,
     required this.readAt,
   });
@@ -1038,6 +1068,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     map['read'] = Variable<bool>(read);
     map['last_page'] = Variable<int>(lastPage);
     map['total_pages'] = Variable<int>(totalPages);
+    map['last_page_offset'] = Variable<double>(lastPageOffset);
     if (!nullToAbsent || downloadPath != null) {
       map['download_path'] = Variable<String>(downloadPath);
     }
@@ -1054,6 +1085,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       read: Value(read),
       lastPage: Value(lastPage),
       totalPages: Value(totalPages),
+      lastPageOffset: Value(lastPageOffset),
       downloadPath: downloadPath == null && nullToAbsent
           ? const Value.absent()
           : Value(downloadPath),
@@ -1074,6 +1106,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       read: serializer.fromJson<bool>(json['read']),
       lastPage: serializer.fromJson<int>(json['lastPage']),
       totalPages: serializer.fromJson<int>(json['totalPages']),
+      lastPageOffset: serializer.fromJson<double>(json['lastPageOffset']),
       downloadPath: serializer.fromJson<String?>(json['downloadPath']),
       readAt: serializer.fromJson<int>(json['readAt']),
     );
@@ -1089,6 +1122,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       'read': serializer.toJson<bool>(read),
       'lastPage': serializer.toJson<int>(lastPage),
       'totalPages': serializer.toJson<int>(totalPages),
+      'lastPageOffset': serializer.toJson<double>(lastPageOffset),
       'downloadPath': serializer.toJson<String?>(downloadPath),
       'readAt': serializer.toJson<int>(readAt),
     };
@@ -1102,6 +1136,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     bool? read,
     int? lastPage,
     int? totalPages,
+    double? lastPageOffset,
     Value<String?> downloadPath = const Value.absent(),
     int? readAt,
   }) => ChapterRow(
@@ -1112,6 +1147,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     read: read ?? this.read,
     lastPage: lastPage ?? this.lastPage,
     totalPages: totalPages ?? this.totalPages,
+    lastPageOffset: lastPageOffset ?? this.lastPageOffset,
     downloadPath: downloadPath.present ? downloadPath.value : this.downloadPath,
     readAt: readAt ?? this.readAt,
   );
@@ -1126,6 +1162,9 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
       totalPages: data.totalPages.present
           ? data.totalPages.value
           : this.totalPages,
+      lastPageOffset: data.lastPageOffset.present
+          ? data.lastPageOffset.value
+          : this.lastPageOffset,
       downloadPath: data.downloadPath.present
           ? data.downloadPath.value
           : this.downloadPath,
@@ -1143,6 +1182,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
           ..write('read: $read, ')
           ..write('lastPage: $lastPage, ')
           ..write('totalPages: $totalPages, ')
+          ..write('lastPageOffset: $lastPageOffset, ')
           ..write('downloadPath: $downloadPath, ')
           ..write('readAt: $readAt')
           ..write(')'))
@@ -1158,6 +1198,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
     read,
     lastPage,
     totalPages,
+    lastPageOffset,
     downloadPath,
     readAt,
   );
@@ -1172,6 +1213,7 @@ class ChapterRow extends DataClass implements Insertable<ChapterRow> {
           other.read == this.read &&
           other.lastPage == this.lastPage &&
           other.totalPages == this.totalPages &&
+          other.lastPageOffset == this.lastPageOffset &&
           other.downloadPath == this.downloadPath &&
           other.readAt == this.readAt);
 }
@@ -1184,6 +1226,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
   final Value<bool> read;
   final Value<int> lastPage;
   final Value<int> totalPages;
+  final Value<double> lastPageOffset;
   final Value<String?> downloadPath;
   final Value<int> readAt;
   final Value<int> rowid;
@@ -1195,6 +1238,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
     this.read = const Value.absent(),
     this.lastPage = const Value.absent(),
     this.totalPages = const Value.absent(),
+    this.lastPageOffset = const Value.absent(),
     this.downloadPath = const Value.absent(),
     this.readAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1207,6 +1251,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
     this.read = const Value.absent(),
     this.lastPage = const Value.absent(),
     this.totalPages = const Value.absent(),
+    this.lastPageOffset = const Value.absent(),
     this.downloadPath = const Value.absent(),
     this.readAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1221,6 +1266,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
     Expression<bool>? read,
     Expression<int>? lastPage,
     Expression<int>? totalPages,
+    Expression<double>? lastPageOffset,
     Expression<String>? downloadPath,
     Expression<int>? readAt,
     Expression<int>? rowid,
@@ -1233,6 +1279,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
       if (read != null) 'read': read,
       if (lastPage != null) 'last_page': lastPage,
       if (totalPages != null) 'total_pages': totalPages,
+      if (lastPageOffset != null) 'last_page_offset': lastPageOffset,
       if (downloadPath != null) 'download_path': downloadPath,
       if (readAt != null) 'read_at': readAt,
       if (rowid != null) 'rowid': rowid,
@@ -1247,6 +1294,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
     Value<bool>? read,
     Value<int>? lastPage,
     Value<int>? totalPages,
+    Value<double>? lastPageOffset,
     Value<String?>? downloadPath,
     Value<int>? readAt,
     Value<int>? rowid,
@@ -1259,6 +1307,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
       read: read ?? this.read,
       lastPage: lastPage ?? this.lastPage,
       totalPages: totalPages ?? this.totalPages,
+      lastPageOffset: lastPageOffset ?? this.lastPageOffset,
       downloadPath: downloadPath ?? this.downloadPath,
       readAt: readAt ?? this.readAt,
       rowid: rowid ?? this.rowid,
@@ -1289,6 +1338,9 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
     if (totalPages.present) {
       map['total_pages'] = Variable<int>(totalPages.value);
     }
+    if (lastPageOffset.present) {
+      map['last_page_offset'] = Variable<double>(lastPageOffset.value);
+    }
     if (downloadPath.present) {
       map['download_path'] = Variable<String>(downloadPath.value);
     }
@@ -1311,6 +1363,7 @@ class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
           ..write('read: $read, ')
           ..write('lastPage: $lastPage, ')
           ..write('totalPages: $totalPages, ')
+          ..write('lastPageOffset: $lastPageOffset, ')
           ..write('downloadPath: $downloadPath, ')
           ..write('readAt: $readAt, ')
           ..write('rowid: $rowid')
@@ -1395,6 +1448,18 @@ class $HistoryRowsTable extends HistoryRows
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _lastPageOffsetMeta = const VerificationMeta(
+    'lastPageOffset',
+  );
+  @override
+  late final GeneratedColumn<double> lastPageOffset = GeneratedColumn<double>(
+    'last_page_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _lastReadAtMeta = const VerificationMeta(
     'lastReadAt',
   );
@@ -1414,6 +1479,7 @@ class $HistoryRowsTable extends HistoryRows
     chapterNumber,
     lastPage,
     totalPages,
+    lastPageOffset,
     lastReadAt,
   ];
   @override
@@ -1474,6 +1540,15 @@ class $HistoryRowsTable extends HistoryRows
         totalPages.isAcceptableOrUnknown(data['total_pages']!, _totalPagesMeta),
       );
     }
+    if (data.containsKey('last_page_offset')) {
+      context.handle(
+        _lastPageOffsetMeta,
+        lastPageOffset.isAcceptableOrUnknown(
+          data['last_page_offset']!,
+          _lastPageOffsetMeta,
+        ),
+      );
+    }
     if (data.containsKey('last_read_at')) {
       context.handle(
         _lastReadAtMeta,
@@ -1518,6 +1593,10 @@ class $HistoryRowsTable extends HistoryRows
         DriftSqlType.int,
         data['${effectivePrefix}total_pages'],
       )!,
+      lastPageOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}last_page_offset'],
+      )!,
       lastReadAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}last_read_at'],
@@ -1538,6 +1617,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
   final double chapterNumber;
   final int lastPage;
   final int totalPages;
+  final double lastPageOffset;
   final int lastReadAt;
   const HistoryRow({
     required this.mangaKey,
@@ -1546,6 +1626,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
     required this.chapterNumber,
     required this.lastPage,
     required this.totalPages,
+    required this.lastPageOffset,
     required this.lastReadAt,
   });
   @override
@@ -1557,6 +1638,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
     map['chapter_number'] = Variable<double>(chapterNumber);
     map['last_page'] = Variable<int>(lastPage);
     map['total_pages'] = Variable<int>(totalPages);
+    map['last_page_offset'] = Variable<double>(lastPageOffset);
     map['last_read_at'] = Variable<int>(lastReadAt);
     return map;
   }
@@ -1569,6 +1651,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
       chapterNumber: Value(chapterNumber),
       lastPage: Value(lastPage),
       totalPages: Value(totalPages),
+      lastPageOffset: Value(lastPageOffset),
       lastReadAt: Value(lastReadAt),
     );
   }
@@ -1585,6 +1668,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
       chapterNumber: serializer.fromJson<double>(json['chapterNumber']),
       lastPage: serializer.fromJson<int>(json['lastPage']),
       totalPages: serializer.fromJson<int>(json['totalPages']),
+      lastPageOffset: serializer.fromJson<double>(json['lastPageOffset']),
       lastReadAt: serializer.fromJson<int>(json['lastReadAt']),
     );
   }
@@ -1598,6 +1682,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
       'chapterNumber': serializer.toJson<double>(chapterNumber),
       'lastPage': serializer.toJson<int>(lastPage),
       'totalPages': serializer.toJson<int>(totalPages),
+      'lastPageOffset': serializer.toJson<double>(lastPageOffset),
       'lastReadAt': serializer.toJson<int>(lastReadAt),
     };
   }
@@ -1609,6 +1694,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
     double? chapterNumber,
     int? lastPage,
     int? totalPages,
+    double? lastPageOffset,
     int? lastReadAt,
   }) => HistoryRow(
     mangaKey: mangaKey ?? this.mangaKey,
@@ -1617,6 +1703,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
     chapterNumber: chapterNumber ?? this.chapterNumber,
     lastPage: lastPage ?? this.lastPage,
     totalPages: totalPages ?? this.totalPages,
+    lastPageOffset: lastPageOffset ?? this.lastPageOffset,
     lastReadAt: lastReadAt ?? this.lastReadAt,
   );
   HistoryRow copyWithCompanion(HistoryRowsCompanion data) {
@@ -1635,6 +1722,9 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
       totalPages: data.totalPages.present
           ? data.totalPages.value
           : this.totalPages,
+      lastPageOffset: data.lastPageOffset.present
+          ? data.lastPageOffset.value
+          : this.lastPageOffset,
       lastReadAt: data.lastReadAt.present
           ? data.lastReadAt.value
           : this.lastReadAt,
@@ -1650,6 +1740,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
           ..write('chapterNumber: $chapterNumber, ')
           ..write('lastPage: $lastPage, ')
           ..write('totalPages: $totalPages, ')
+          ..write('lastPageOffset: $lastPageOffset, ')
           ..write('lastReadAt: $lastReadAt')
           ..write(')'))
         .toString();
@@ -1663,6 +1754,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
     chapterNumber,
     lastPage,
     totalPages,
+    lastPageOffset,
     lastReadAt,
   );
   @override
@@ -1675,6 +1767,7 @@ class HistoryRow extends DataClass implements Insertable<HistoryRow> {
           other.chapterNumber == this.chapterNumber &&
           other.lastPage == this.lastPage &&
           other.totalPages == this.totalPages &&
+          other.lastPageOffset == this.lastPageOffset &&
           other.lastReadAt == this.lastReadAt);
 }
 
@@ -1685,6 +1778,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
   final Value<double> chapterNumber;
   final Value<int> lastPage;
   final Value<int> totalPages;
+  final Value<double> lastPageOffset;
   final Value<int> lastReadAt;
   final Value<int> rowid;
   const HistoryRowsCompanion({
@@ -1694,6 +1788,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
     this.chapterNumber = const Value.absent(),
     this.lastPage = const Value.absent(),
     this.totalPages = const Value.absent(),
+    this.lastPageOffset = const Value.absent(),
     this.lastReadAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1704,6 +1799,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
     this.chapterNumber = const Value.absent(),
     this.lastPage = const Value.absent(),
     this.totalPages = const Value.absent(),
+    this.lastPageOffset = const Value.absent(),
     required int lastReadAt,
     this.rowid = const Value.absent(),
   }) : mangaKey = Value(mangaKey),
@@ -1716,6 +1812,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
     Expression<double>? chapterNumber,
     Expression<int>? lastPage,
     Expression<int>? totalPages,
+    Expression<double>? lastPageOffset,
     Expression<int>? lastReadAt,
     Expression<int>? rowid,
   }) {
@@ -1726,6 +1823,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
       if (chapterNumber != null) 'chapter_number': chapterNumber,
       if (lastPage != null) 'last_page': lastPage,
       if (totalPages != null) 'total_pages': totalPages,
+      if (lastPageOffset != null) 'last_page_offset': lastPageOffset,
       if (lastReadAt != null) 'last_read_at': lastReadAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1738,6 +1836,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
     Value<double>? chapterNumber,
     Value<int>? lastPage,
     Value<int>? totalPages,
+    Value<double>? lastPageOffset,
     Value<int>? lastReadAt,
     Value<int>? rowid,
   }) {
@@ -1748,6 +1847,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
       chapterNumber: chapterNumber ?? this.chapterNumber,
       lastPage: lastPage ?? this.lastPage,
       totalPages: totalPages ?? this.totalPages,
+      lastPageOffset: lastPageOffset ?? this.lastPageOffset,
       lastReadAt: lastReadAt ?? this.lastReadAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1774,6 +1874,9 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
     if (totalPages.present) {
       map['total_pages'] = Variable<int>(totalPages.value);
     }
+    if (lastPageOffset.present) {
+      map['last_page_offset'] = Variable<double>(lastPageOffset.value);
+    }
     if (lastReadAt.present) {
       map['last_read_at'] = Variable<int>(lastReadAt.value);
     }
@@ -1792,6 +1895,7 @@ class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
           ..write('chapterNumber: $chapterNumber, ')
           ..write('lastPage: $lastPage, ')
           ..write('totalPages: $totalPages, ')
+          ..write('lastPageOffset: $lastPageOffset, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3456,92 +3560,4 @@ class $$MangaRowsTableAnnotationComposer
 
 class $$MangaRowsTableTableManager
     extends
-        RootTableManager<
-          _$AppDb,
-          $MangaRowsTable,
-          MangaRow,
-          $$MangaRowsTableFilterComposer,
-          $$MangaRowsTableOrderingComposer,
-          $$MangaRowsTableAnnotationComposer,
-          $$MangaRowsTableCreateCompanionBuilder,
-          $$MangaRowsTableUpdateCompanionBuilder,
-          (MangaRow, BaseReferences<_$AppDb, $MangaRowsTable, MangaRow>),
-          MangaRow,
-          PrefetchHooks Function()
-        > {
-  $$MangaRowsTableTableManager(_$AppDb db, $MangaRowsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$MangaRowsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$MangaRowsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$MangaRowsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> key = const Value.absent(),
-                Value<String> sourceId = const Value.absent(),
-                Value<String> url = const Value.absent(),
-                Value<String> title = const Value.absent(),
-                Value<String?> coverUrl = const Value.absent(),
-                Value<bool> favourite = const Value.absent(),
-                Value<int> totalReadingSeconds = const Value.absent(),
-                Value<int> addedAt = const Value.absent(),
-                Value<bool> hidden = const Value.absent(),
-                Value<String> genres = const Value.absent(),
-                Value<double> personalRating = const Value.absent(),
-                Value<String> personalReview = const Value.absent(),
-                Value<int> lastKnownChapterAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => MangaRowsCompanion(
-                key: key,
-                sourceId: sourceId,
-                url: url,
-                title: title,
-                coverUrl: coverUrl,
-                favourite: favourite,
-                totalReadingSeconds: totalReadingSeconds,
-                addedAt: addedAt,
-                hidden: hidden,
-                genres: genres,
-                personalRating: personalRating,
-                personalReview: personalReview,
-                lastKnownChapterAt: lastKnownChapterAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String key,
-                required String sourceId,
-                required String url,
-                required String title,
-                Value<String?> coverUrl = const Value.absent(),
-                Value<bool> favourite = const Value.absent(),
-                Value<int> totalReadingSeconds = const Value.absent(),
-                Value<int> addedAt = const Value.absent(),
-                Value<bool> hidden = const Value.absent(),
-                Value<String> genres = const Value.absent(),
-                Value<double> personalRating = const Value.absent(),
-                Value<String> personalReview = const Value.absent(),
-                Value<int> lastKnownChapterAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => MangaRowsCompanion.insert(
-                key: key,
-                sourceId: sourceId,
-                url: url,
-                title: title,
-                coverUrl: coverUrl,
-                favourite: favourite,
-                totalReadingSeconds: totalReadingSeconds,
-                addedAt: addedAt,
-                hidden: hidden,
-                genres: genres,
-                personalRating: personalRating,
-                personalReview: personalReview,
-                lastKnownChapterAt: lastKnownChapterAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: 
+   

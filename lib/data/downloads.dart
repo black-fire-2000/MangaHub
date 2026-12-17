@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
+import 'cbz_stream.dart';
 import 'local_import.dart';
 import 'services.dart';
 
@@ -51,62 +51,84 @@ class DownloadService {
         ? chapterNumber.toInt().toString().padLeft(4, '0')
         : chapterNumber.toString();
     final fileName = '$numberLabel - $safeChapter.cbz';
-    final archive = Archive();
+    // كتابة متدفقة (v1.3.2): كل صفحة تُكتب ملفًا مؤقتًا فور
+    // وصولها ويُرمَّز الأرشيف بثًّا للقرص — لا فصل كامل في الذاكرة.
+    final tempBase = await Directory.systemTemp.createTemp('mangahub-dl-');
+    final writer = await CbzWriter.create(tempBase);
     var index = 0;
-    for (var i = 0; i < pageUrls.length; i++) {
-      final res = await _dio.get<List<int>>(pageUrls[i],
-          options: Options(
-              responseType: ResponseType.bytes, headers: headers));
-      final bytes = Uint8List.fromList(res.data ?? []);
-      if (bytes.isEmpty) continue;
-      final slices = await compute(_sliceTallImage, (bytes, quality));
-      for (final slice in slices) {
-        index++;
-        final name = '${index.toString().padLeft(4, '0')}.jpg';
-        archive.addFile(ArchiveFile(name, slice.length, slice));
+    try {
+      for (var i = 0; i < pageUrls.length; i++) {
+        final res = await _dio.get<List<int>>(pageUrls[i],
+            options: Options(
+                responseType: ResponseType.bytes, headers: headers));
+        final bytes = Uint8List.fromList(res.data ?? []);
+        if (bytes.isEmpty) continue;
+        final slices = await compute(_sliceTallImage, (bytes, quality));
+        for (final slice in slices) {
+          index++;
+          await writer.addPage(slice);
+        }
+        onProgress?.call((i + 1) / pageUrls.length);
       }
-      onProgress?.call((i + 1) / pageUrls.length);
+      if (index == 0) throw StateError('no pages downloaded');
+      final tempCbz = File(p.join(tempBase.path, fileName));
+      await writer.finish(tempCbz);
+      // الافتراضي: Downloads/MangaHub العام؛ أو مجلد اختاره المستخدم.
+      // النسخ بثًّا من الملف المؤقت، لا base64 في الذاكرة.
+      if (downloadFolderUri.isNotEmpty) {
+        final uri = await SystemBridge.writeToChosenFolderFromFile(
+            downloadFolderUri, safeTitle, fileName, tempCbz.path);
+        if (uri != null) return uri;
+      } else {
+        final uri = await SystemBridge.writePublicDownloadFromFile(
+            safeTitle, fileName, tempCbz.path);
+        if (uri != null) return uri;
+      }
+      // احتياطي أخير داخل التطبيق حتى لا يضيع التنزيل.
+      final dir = await _dir(mangaTitle);
+      final file = File(p.join(dir.path, fileName));
+      await tempCbz.copy(file.path);
+      return file.path;
+    } finally {
+      await writer.abort();
+      try {
+        await tempBase.delete(recursive: true);
+      } catch (_) {}
     }
-    if (index == 0) throw StateError('no pages downloaded');
-    final zip = Uint8List.fromList(ZipEncoder().encode(archive));
-    // الافتراضي: Downloads/MangaHub العام؛ أو مجلد اختاره المستخدم.
-    if (downloadFolderUri.isNotEmpty) {
-      final uri = await SystemBridge.writeToChosenFolder(
-          downloadFolderUri, safeTitle, fileName, zip);
-      if (uri != null) return uri;
-    } else {
-      final uri =
-          await SystemBridge.writePublicDownload(safeTitle, fileName, zip);
-      if (uri != null) return uri;
-    }
-    // احتياطي أخير داخل التطبيق حتى لا يضيع التنزيل.
-    final dir = await _dir(mangaTitle);
-    final file = File(p.join(dir.path, fileName));
-    await file.writeAsBytes(zip, flush: true);
-    return file.path;
   }
 
-  /// قراءة صفحات CBZ منزّل (بايتات مرتبة).
-  static Future<List<Uint8List>> readCbz(String path) async {
-    final bytes = path.startsWith('content://')
-        ? await SystemBridge.readUriBytes(path)
-        : await File(path).readAsBytes();
-    if (bytes == null) throw const FormatException('ملف الفصل غير موجود');
-    final archive = ZipDecoder().decodeBytes(bytes);
-    // حماية من أرشيفات مضخمة (zip bomb): حد لعدد الصفحات وحجمها.
-    final imageFiles = archive.files
-        .where((f) => f.isFile && LocalImport.isImage(f.name))
-        .toList();
-    final totalBytes =
-        imageFiles.fold<int>(0, (a, f) => a + f.size);
-    if (imageFiles.length > 2000 || totalBytes > 600 * 1024 * 1024) {
-      throw const FormatException('ملف الفصل ضخم بشكل غير طبيعي');
+  /// فتح فصل CBZ منزّل بوصول كسول صفحةً صفحة (v1.3.2).
+  /// ملف content:// يُنسخ بثًّا إلى ملف مؤقت أولًا.
+  static Future<ChapterPages> openCbz(String path) async {
+    File file;
+    if (path.startsWith('content://')) {
+      final tempDir =
+          await Directory.systemTemp.createTemp('mangahub-cbz-');
+      file = File(p.join(tempDir.path, 'chapter.cbz'));
+      final ok = await SystemBridge.copyUriToFile(path, file.path);
+      if (!ok || !await file.exists()) {
+        throw const FormatException('ملف الفصل غير موجود');
+      }
+    } else {
+      file = File(path);
+      if (!await file.exists()) {
+        throw const FormatException('ملف الفصل غير موجود');
+      }
     }
-    final files = imageFiles
-      ..sort((a, b) => LocalImport.naturalCompare(a.name, b.name));
-    return files
-        .map((f) => Uint8List.fromList(f.content as List<int>))
-        .toList();
+    return FileCbzPages.open(file,
+        isImage: LocalImport.isImage,
+        compare: LocalImport.naturalCompare);
+  }
+
+  /// قراءة كل صفحات CBZ (للتصدير القديم فقط؛ القارئ يستخدم
+  /// [openCbz] الكسول حتى لا يحمل الفصل كله في الذاكرة).
+  static Future<List<Uint8List>> readCbz(String path) async {
+    final pages = await openCbz(path);
+    try {
+      return [for (var i = 0; i < pages.length; i++) pages.pageAt(i)];
+    } finally {
+      pages.close();
+    }
   }
 }
 

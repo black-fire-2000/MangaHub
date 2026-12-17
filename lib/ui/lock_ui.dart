@@ -15,7 +15,7 @@ class PinPad extends StatelessWidget {
       {super.key,
       required this.value,
       required this.onChanged,
-      this.length = 4});
+      this.length = AppLockService.maxPinLength});
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +47,7 @@ class PinPad extends StatelessWidget {
             Container(
               width: 16,
               height: 16,
-              margin: const EdgeInsets.symmetric(horizontal: 8),
+              margin: const EdgeInsets.symmetric(horizontal: 5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: i < value.length
@@ -102,6 +102,10 @@ class PinEntryView extends StatefulWidget {
   final Future<bool> Function(String pin) onComplete;
   final VoidCallback? onForgot;
   final String? forgotLabel;
+  /// وضع الإعداد: 4-8 أرقام بزر تأكيد صريح وتشجيع للأطول.
+  final bool setupMode;
+  /// طول متوقع معروف (تأكيد PIN جديد) للإرسال التلقائي.
+  final int? expectedLength;
   const PinEntryView({
     super.key,
     required this.title,
@@ -109,6 +113,8 @@ class PinEntryView extends StatefulWidget {
     required this.onComplete,
     this.onForgot,
     this.forgotLabel,
+    this.setupMode = false,
+    this.expectedLength,
   });
 
   @override
@@ -119,23 +125,43 @@ class _PinEntryViewState extends State<PinEntryView> {
   String _pin = '';
   String? _error;
   bool _busy = false;
+  int? _expected;
+
+  @override
+  void initState() {
+    super.initState();
+    _expected = widget.expectedLength;
+    if (_expected == null && !widget.setupMode) {
+      // طول PIN الحالي (القديم 4) للإرسال التلقائي عند اكتماله.
+      AppLockService.pinLength().then((len) {
+        if (mounted) setState(() => _expected = len);
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !AppLockService.isValidPinFormat(_pin)) return;
+    _busy = true;
+    final ok = await widget.onComplete(_pin);
+    _busy = false;
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _pin = '';
+        _error = 'الرقم غير صحيح، حاول تاني';
+      });
+    }
+  }
 
   Future<void> _changed(String v) async {
     setState(() {
       _pin = v;
       _error = null;
     });
-    if (v.length == 4 && !_busy) {
-      _busy = true;
-      final ok = await widget.onComplete(v);
-      _busy = false;
-      if (!mounted) return;
-      if (!ok) {
-        setState(() {
-          _pin = '';
-          _error = 'الرقم غير صحيح، حاول تاني';
-        });
-      }
+    if (!widget.setupMode &&
+        _expected != null &&
+        v.length == _expected) {
+      await _submit();
     }
   }
 
@@ -154,6 +180,28 @@ class _PinEntryViewState extends State<PinEntryView> {
       ],
       const SizedBox(height: 28),
       PinPad(value: _pin, onChanged: _changed),
+      if (widget.setupMode) ...[
+        const SizedBox(height: 14),
+        Text(
+            _pin.length < AppLockService.minPinLength
+                ? 'من 4 إلى 8 أرقام — الأطول أقوى، جرّب 6 أو أكثر'
+                : _pin.length < 6
+                    ? 'مقبول، لكن 6 أرقام أو أكثر أقوى بكثير'
+                    : 'طول ممتاز — هذا أصعب في التخمين',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: _pin.length >= 6
+                    ? calmBlue
+                    : Colors.grey.shade500,
+                fontWeight: FontWeight.w600)),
+        const SizedBox(height: 14),
+        FilledButton(
+          onPressed: AppLockService.isValidPinFormat(_pin) && !_busy
+              ? _submit
+              : null,
+          child: const Text('متابعة'),
+        ),
+      ],
       const SizedBox(height: 18),
       if (_error != null)
         Text(_error!,
@@ -224,9 +272,11 @@ Future<bool> showPinSetup(BuildContext context, WidgetRef ref) async {
           title: first == null
               ? (ar ? 'اختر رقمًا سريًا' : 'Choose a PIN')
               : (ar ? 'أكّد الرقم السري' : 'Confirm the PIN'),
+          setupMode: first == null,
+          expectedLength: first?.length,
           subtitle: ar
-              ? 'أربعة أرقام تقفل التطبيق والمكتبة المخفية'
-              : 'Four digits lock the app and the hidden library',
+              ? 'من 4 إلى 8 أرقام تقفل التطبيق والمكتبة المخفية — الأطول أقوى'
+              : '4 to 8 digits lock the app and the hidden library — longer is stronger',
           onComplete: (v) async {
             if (first == null) {
               first = v;
@@ -306,6 +356,8 @@ Future<bool> showPinRecovery(BuildContext context, WidgetRef ref) async {
       builder: (ctx, setLocal) => AlertDialog(
         content: PinEntryView(
           key: ValueKey(first == null),
+          setupMode: first == null,
+          expectedLength: first?.length,
           title: first == null
               ? (ar ? 'رقم سري جديد' : 'New PIN')
               : (ar ? 'أكّد الرقم الجديد' : 'Confirm the new PIN'),

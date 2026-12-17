@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/network_limits.dart';
 import 'widgets.dart' show calmBlue;
 
 /// لوحة ألوان صفحة العمل المستخرجة من صورة الغلاف (v1.3.1):
@@ -193,7 +193,7 @@ Future<CoverPalette?> coverPaletteFor(String? coverUrl, bool dark,
   try {
     final Uint8List bytes;
     if (coverUrl.startsWith('http')) {
-      final file = await DefaultCacheManager()
+      final file = await MangaHubCacheManager()
           .getSingleFile(coverUrl, headers: headers)
           .timeout(const Duration(seconds: 12));
       bytes = await file.readAsBytes();

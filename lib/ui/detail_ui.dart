@@ -8,9 +8,10 @@ import '../core/models.dart';
 import '../core/settings.dart';
 import '../data/db.dart';
 import '../data/chapter_analysis.dart';
+import '../data/cbz_stream.dart';
 import '../data/downloads.dart';
 import '../data/pdf_export.dart';
-import 'package:archive/archive.dart';
+import 'package:path/path.dart' as p;
 import 'package:image/image.dart' as img;
 import '../data/local_import.dart';
 import '../data/services.dart';
@@ -550,44 +551,65 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     try {
       // الفصول بترتيب القراءة تصاعديًا.
       final ordered = scope.reversed.toList();
-      final pages = <Uint8List>[];
-      for (final ch in ordered) {
-        pages.addAll(await DownloadService.readCbz(paths[ch.url]!));
-      }
       final safeTitle =
           item.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-      final Uint8List bytes;
-      final String name;
-      final String mime;
+      final bool ok;
       if (format == 'cbz') {
-        final archive = Archive();
-        for (var i = 0; i < pages.length; i++) {
-          archive.addFile(ArchiveFile(
-              '${(i + 1).toString().padLeft(5, '0')}.jpg',
-              pages[i].length,
-              pages[i]));
+        // تصدير متدفق (v1.3.2): صفحة صفحة من كل فصل إلى ملف
+        // مؤقت ثم ترميز بثًّا ونسخ بثًّا عبر منتقي النظام —
+        // لا تُجمَع كل الصفحات في الذاكرة.
+        final tempBase =
+            await Directory.systemTemp.createTemp('mangahub-export-');
+        final writer = await CbzWriter.create(tempBase);
+        try {
+          for (final ch in ordered) {
+            final pages = await DownloadService.openCbz(paths[ch.url]!);
+            try {
+              for (var i = 0; i < pages.length; i++) {
+                await writer.addPage(pages.pageAt(i));
+              }
+            } finally {
+              pages.close();
+            }
+          }
+          final out = File(p.join(tempBase.path, '$safeTitle.cbz'));
+          await writer.finish(out);
+          ok = await SystemBridge.createFileFromPath(
+              '$safeTitle.cbz', out.path, 'application/x-cbz');
+        } finally {
+          await writer.abort();
+          try {
+            await tempBase.delete(recursive: true);
+          } catch (_) {}
         }
-        bytes = Uint8List.fromList(ZipEncoder().encode(archive));
-        name = '$safeTitle.cbz';
-        mime = 'application/x-cbz';
       } else {
+        // PDF: يُبنى من صفحات JPEG؛ تُقرأ فصلًا فصلًا وصفحة صفحة،
+        // لكن ملف PDF النهائي يُجمَّع في الذاكرة (حدّ صريح).
         final pdfPages = <(Uint8List, int, int)>[];
-        for (final page in pages) {
-          final decoded = img.decodeImage(page);
-          if (decoded == null) continue;
-          final jpg = decoded.format == img.Format.uint8 &&
-                  page.length > 2 &&
-                  page[0] == 0xFF &&
-                  page[1] == 0xD8
-              ? page
-              : Uint8List.fromList(img.encodeJpg(decoded, quality: 88));
-          pdfPages.add((jpg, decoded.width, decoded.height));
+        for (final ch in ordered) {
+          final pages = await DownloadService.openCbz(paths[ch.url]!);
+          try {
+            for (var i = 0; i < pages.length; i++) {
+              final page = pages.pageAt(i);
+              final decoded = img.decodeImage(page);
+              if (decoded == null) continue;
+              final jpg = decoded.format == img.Format.uint8 &&
+                      page.length > 2 &&
+                      page[0] == 0xFF &&
+                      page[1] == 0xD8
+                  ? page
+                  : Uint8List.fromList(
+                      img.encodeJpg(decoded, quality: 88));
+              pdfPages.add((jpg, decoded.width, decoded.height));
+            }
+          } finally {
+            pages.close();
+          }
         }
-        bytes = buildPdf(pdfPages);
-        name = '$safeTitle.pdf';
-        mime = 'application/pdf';
+        final bytes = buildPdf(pdfPages);
+        ok = await SystemBridge.createBinaryFile(
+            '$safeTitle.pdf', bytes, 'application/pdf');
       }
-      final ok = await SystemBridge.createBinaryFile(name, bytes, mime);
       _snack(ok
           ? (s.ar ? 'تم التصدير' : 'Exported')
           : (s.ar ? 'أُلغي التصدير' : 'Export cancelled'));

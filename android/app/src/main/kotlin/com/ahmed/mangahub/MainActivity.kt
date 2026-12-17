@@ -41,6 +41,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingAction: String? = null
     private var pendingBase64: String? = null
+    private var pendingSourcePath: String? = null
     private var widgetMangaKey: String? = null
     private var widgetChapterUrl: String? = null
 
@@ -223,6 +224,75 @@ class MainActivity : FlutterFragmentActivity() {
                             "mangaKey" to key,
                             "chapterUrl" to (chapter ?: "")))
                     }
+                    "setSecureScreen" -> {
+                        // FLAG_SECURE اختياري من الإعدادات (مطفي افتراضيًا):
+                        // يمنع لقطات الشاشة والتسجيل ومعاينة المهام الأخيرة.
+                        if (call.argument<Boolean>("on") == true)
+                            window.addFlags(
+                                WindowManager.LayoutParams.FLAG_SECURE)
+                        else
+                            window.clearFlags(
+                                WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(null)
+                    }
+                    "copyUriToFile" -> {
+                        val uri = call.argument<String>("uri") ?: ""
+                        val dest = call.argument<String>("destPath") ?: ""
+                        // نسخ متدفق على خيط خلفي: ملف فصل كبير لا
+                        // يجمّد الواجهة ولا يُحمَّل في الذاكرة.
+                        Thread {
+                            val ok = copyUriToFile(uri, dest)
+                            runOnUiThread { result.success(ok) }
+                        }.start()
+                    }
+                    "pickArchiveFiles" -> {
+                        pendingResult = result
+                        pendingAction = "pickArchiveFiles"
+                        startActivityForResult(
+                            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                            }, REQ_PICK_FILE)
+                    }
+                    "createFileFromPath" -> {
+                        pendingResult = result
+                        pendingAction = "createFileFromPath"
+                        pendingSourcePath = call.argument<String>("sourcePath")
+                        startActivityForResult(
+                            Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = call.argument<String>("mime")
+                                    ?: "application/octet-stream"
+                                putExtra(Intent.EXTRA_TITLE,
+                                    call.argument<String>("name"))
+                            }, REQ_CREATE_FILE)
+                    }
+                    "writePublicDownloadFromFile" -> {
+                        val subdir = call.argument<String>("subdir") ?: ""
+                        val name = call.argument<String>("name")
+                            ?: "chapter.cbz"
+                        val source = call.argument<String>("sourcePath") ?: ""
+                        val mime = call.argument<String>("mime")
+                            ?: "application/x-cbz"
+                        Thread {
+                            val uri = writePublicDownloadFromFile(
+                                subdir, name, source, mime)
+                            runOnUiThread { result.success(uri) }
+                        }.start()
+                    }
+                    "writeToChosenFolderFromFile" -> {
+                        val treeUri = call.argument<String>("treeUri") ?: ""
+                        val subdir = call.argument<String>("subdir") ?: ""
+                        val name = call.argument<String>("name")
+                            ?: "chapter.cbz"
+                        val source = call.argument<String>("sourcePath") ?: ""
+                        Thread {
+                            val uri = writeToChosenFolderFromFile(
+                                treeUri, subdir, name, source)
+                            runOnUiThread { result.success(uri) }
+                        }.start()
+                    }
                     "storageSpace" -> {
                         val stat = StatFs(Environment.getDataDirectory().path)
                         result.success(listOf(stat.availableBytes, stat.totalBytes))
@@ -237,6 +307,34 @@ class MainActivity : FlutterFragmentActivity() {
         val result = pendingResult ?: return
         val action = pendingAction
         pendingResult = null; pendingAction = null
+        if (action == "pickArchiveFiles") {
+            if (resultCode != RESULT_OK || data == null) {
+                result.success(null); return
+            }
+            val uris = mutableListOf<Uri>()
+            val clip = data.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount)
+                    clip.getItemAt(i).uri?.let { uris.add(it) }
+            } else data.data?.let { uris.add(it) }
+            // نسخ متدفق إلى ملفات مؤقتة بدل base64 في الذاكرة.
+            Thread {
+                val dir = java.io.File(cacheDir, "picked-archives")
+                dir.mkdirs()
+                val out = uris.mapIndexedNotNull { i, uri ->
+                    val name = displayName(uri) ?: "archive.cbz"
+                    val dest = java.io.File(
+                        dir, System.currentTimeMillis().toString() +
+                            "-" + i + "-" +
+                            name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                    if (copyUriToFile(uri.toString(), dest.absolutePath))
+                        mapOf("name" to name, "path" to dest.absolutePath)
+                    else null
+                }
+                runOnUiThread { result.success(out) }
+            }.start()
+            return
+        }
         if (action == "pickFiles") {
             if (resultCode != RESULT_OK || data == null) { result.success(null); return }
             val uris = mutableListOf<Uri>()
@@ -251,7 +349,10 @@ class MainActivity : FlutterFragmentActivity() {
             return
         }
         if (resultCode != RESULT_OK || data?.data == null) {
-            result.success(if (action == "createFile") false else null)
+            result.success(
+                if (action == "createFile" ||
+                    action == "createFileFromPath") false else null)
+            pendingSourcePath = null
             return
         }
         val uri = data.data!!
@@ -266,6 +367,24 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 } catch (_: Exception) {}
                 result.success(ok)
+            }
+            "createFileFromPath" -> {
+                val source = pendingSourcePath
+                pendingSourcePath = null
+                Thread {
+                    var ok = false
+                    try {
+                        if (source != null) {
+                            contentResolver.openOutputStream(uri)?.use { out ->
+                                java.io.FileInputStream(source).use { input ->
+                                    input.copyTo(out, 64 * 1024)
+                                }
+                                ok = true
+                            }
+                        }
+                    } catch (_: Exception) {}
+                    runOnUiThread { result.success(ok) }
+                }.start()
             }
             "pickFolder" -> {
                 try {
@@ -334,6 +453,83 @@ class MainActivity : FlutterFragmentActivity() {
             if (doc == null) null else {
                 contentResolver.openOutputStream(doc)?.use {
                     it.write(Base64.decode(base64, Base64.DEFAULT))
+                }
+                doc.toString()
+            }
+        } catch (_: Exception) { null }
+
+    /// نسخ content:// إلى ملف محلي بثًّا بمخزن 64KB.
+    private fun copyUriToFile(uriString: String, destPath: String): Boolean =
+        try {
+            val dest = java.io.File(destPath)
+            dest.parentFile?.mkdirs()
+            contentResolver.openInputStream(Uri.parse(uriString))?.use { input ->
+                java.io.FileOutputStream(dest).use { out ->
+                    input.copyTo(out, 64 * 1024)
+                }
+                true
+            } ?: false
+        } catch (_: Exception) { false }
+
+    /// نسخ ملف محلي إلى Downloads/MangaHub بثًّا (بدل base64).
+    private fun writePublicDownloadFromFile(
+        subdir: String, name: String, sourcePath: String,
+        mime: String = "application/x-cbz"): String? =
+        try {
+            if (Build.VERSION.SDK_INT < 29) null else {
+                val rel = if (subdir.isEmpty()) "Download/MangaHub"
+                          else "Download/MangaHub/$subdir"
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(MediaStore.Downloads.MIME_TYPE, mime)
+                    put(MediaStore.Downloads.RELATIVE_PATH, rel)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                try {
+                    contentResolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        MediaStore.Downloads.DISPLAY_NAME + "=? AND " +
+                            MediaStore.Downloads.RELATIVE_PATH + "=?",
+                        arrayOf(name, rel + "/"))
+                } catch (_: Exception) {}
+                val uri = contentResolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri == null) null else {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        java.io.FileInputStream(sourcePath).use { input ->
+                            input.copyTo(out, 64 * 1024)
+                        }
+                    }
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    contentResolver.update(uri, values, null, null)
+                    uri.toString()
+                }
+            }
+        } catch (_: Exception) { null }
+
+    /// نسخ ملف محلي إلى مجلد SAF بثًّا (بدل base64).
+    private fun writeToChosenFolderFromFile(
+        treeUri: String, subdir: String, name: String,
+        sourcePath: String): String? =
+        try {
+            val tree = Uri.parse(treeUri)
+            var parent = DocumentsContract.buildDocumentUriUsingTree(
+                tree, DocumentsContract.getTreeDocumentId(tree))
+            if (subdir.isNotEmpty()) {
+                val existing = listFolderFiles(treeUri)
+                    .firstOrNull { it["name"] == subdir }
+                parent = if (existing != null) Uri.parse(existing["uri"])
+                else DocumentsContract.createDocument(contentResolver, parent,
+                    DocumentsContract.Document.MIME_TYPE_DIR, subdir) ?: parent
+            }
+            val doc = DocumentsContract.createDocument(
+                contentResolver, parent, "application/x-cbz", name)
+            if (doc == null) null else {
+                contentResolver.openOutputStream(doc)?.use { out ->
+                    java.io.FileInputStream(sourcePath).use { input ->
+                        input.copyTo(out, 64 * 1024)
+                    }
                 }
                 doc.toString()
             }

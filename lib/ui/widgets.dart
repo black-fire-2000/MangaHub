@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
+import '../core/network_limits.dart';
 import '../sources/source.dart';
 
 /// لون التمييز الحالي — يختاره المستخدم من الإعدادات (الافتراضي أزرق هادئ).
@@ -180,6 +181,7 @@ class CoverImage extends StatelessWidget {
     final dpr = MediaQuery.of(context).devicePixelRatio;
     return CachedNetworkImage(
       imageUrl: url!,
+      cacheManager: MangaHubCacheManager(),
       httpHeaders: {
         'User-Agent':
             'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36',
@@ -347,6 +349,7 @@ class SourceIcon extends StatelessWidget {
       child: CachedNetworkImage(
         imageUrl: config.iconUrl ??
             'https://www.google.com/s2/favicons?domain=$host&sz=128',
+        cacheManager: MangaHubCacheManager(),
         width: size, height: size, fit: BoxFit.cover,
         placeholder: (_, _) => fallback,
         errorWidget: (_, _, _) => fallback,

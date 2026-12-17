@@ -40,6 +40,7 @@ HistoryRow history(String key, int at,
       chapterNumber: chapter,
       lastPage: page,
       totalPages: total,
+      lastPageOffset: 0,
       lastReadAt: at,
     );
 

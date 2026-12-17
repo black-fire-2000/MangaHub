@@ -13,6 +13,24 @@ class AppLockService {
   static const _recoverySaltKey = 'lock_recovery_salt';
   static const _failCountKey = 'lock_fail_count';
   static const _lockedUntilKey = 'lock_locked_until';
+  static const _pinLengthKey = 'lock_pin_length';
+
+  /// PIN من 4 إلى 8 أرقام (v1.3.2)؛ الأطول أقوى ويُشجَّع في
+  /// الواجهة. PIN الحالي (4 أرقام) يبقى صالحًا كما هو.
+  static const int minPinLength = 4;
+  static const int maxPinLength = 8;
+  static bool isValidPinFormat(String pin) =>
+      pin.length >= minPinLength &&
+      pin.length <= maxPinLength &&
+      RegExp(r'^\d+$').hasMatch(pin);
+
+  /// طول PIN الحالي ليعرف الإدخال متى يرسل تلقائيًا.
+  /// نسخ قديمة بلا طول محفوظ = 4 (الطول الوحيد وقتها).
+  static Future<int> pinLength() async {
+    final p = await SharedPreferences.getInstance();
+    return (p.getInt(_pinLengthKey) ?? minPinLength)
+        .clamp(minPinLength, maxPinLength);
+  }
 
   /// حد المحاولات (تدقيق v1.3.1): بعد 5 محاولات فاشلة قفل مؤقت
   /// متصاعد 30ث ← دقيقة ← 5 دقائق، محفوظ على الجهاز حتى لا
@@ -42,6 +60,7 @@ class AppLockService {
   static Future<void> _recordSuccess(SharedPreferences p) async {
     await p.remove(_failCountKey);
     await p.remove(_lockedUntilKey);
+    await p.remove(_pinLengthKey);
   }
 
   static String _salt() {
@@ -65,7 +84,11 @@ class AppLockService {
 
   /// تعيين PIN جديد؛ يرجع كود الاسترجاع ليُعرض مرة واحدة على المستخدم.
   static Future<String> setPin(String pin) async {
+    if (!isValidPinFormat(pin)) {
+      throw ArgumentError('PIN must be 4-8 digits');
+    }
     final p = await SharedPreferences.getInstance();
+    await p.setInt(_pinLengthKey, pin.length);
     final salt = _salt();
     await p.setString(_pinSaltKey, salt);
     await p.setString(_pinHashKey, _hash(pin, salt));
@@ -79,8 +102,10 @@ class AppLockService {
 
   /// تغيير PIN بعد التحقق من القديم؛ كود الاسترجاع يبقى كما هو.
   static Future<bool> changePin(String oldPin, String newPin) async {
+    if (!isValidPinFormat(newPin)) return false;
     if (!await verifyPin(oldPin)) return false;
     final p = await SharedPreferences.getInstance();
+    await p.setInt(_pinLengthKey, newPin.length);
     final salt = _salt();
     await p.setString(_pinSaltKey, salt);
     await p.setString(_pinHashKey, _hash(newPin, salt));
