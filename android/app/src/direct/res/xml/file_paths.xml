@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Rebuilt/downloaded APKs live in cacheDir/delta-update (see DeltaUpdatePlugin). -->
+    <cache-path name="delta_update" path="delta-update/" />
+</paths>
