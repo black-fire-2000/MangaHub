@@ -498,7 +498,15 @@ class HtmlSource implements MangaSource {
     final chapterSel = config.selectors['chapterLink'];
     if (chapterSel != null && chapterSel.isNotEmpty) {
       try {
-        return _parseChaptersCustom(doc, mangaUrl, chapterSel);
+        final custom = _parseChaptersCustom(doc, mangaUrl, chapterSel);
+        if (custom.isNotEmpty) {
+          // محدد مخصص قد يلتقط جزءًا صغيرًا فقط إن تغيّرت بنية الموقع
+          // (تيم إكس: روابط الفصول رقمية /series/{slug}/{n} بلا كلمة
+          // chapter فكان المحدد يرجع فارغًا ولا تظهر فصول أبدًا).
+          // إن وجد المحلل العام أضعافًا، فهو الأصح.
+          final generic = _parseChaptersGeneric(doc, mangaUrl);
+          return generic.length > custom.length * 2 ? generic : custom;
+        }
       } catch (_) {
         // محدد فاسد: أكمل بالمحلل العام أسفل.
       }

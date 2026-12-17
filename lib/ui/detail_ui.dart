@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -92,7 +93,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
             widget.item.copyWith(status: 'في الجهاز', language: 'محلي'),
             chapters);
       } else {
-        d = await ref.read(engineProvider).details(widget.item);
+        // مهلة قصوى: لا تحميل لا نهائي أبدًا — أعمال بآلاف الفصول
+        // المرقّمة قد تستغرق دقيقة، وما زاد فهو تعثّر يُعلَن صراحة.
+        d = await ref
+            .read(engineProvider)
+            .details(widget.item)
+            .timeout(const Duration(seconds: 90));
       }
       if (!mounted) return;
       setState(() => _details = d);
@@ -115,8 +121,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error =
-          e is SourceFailure && e.captcha ? 'captcha' : e.toString());
+      setState(() => _error = e is SourceFailure && e.captcha
+          ? 'captcha'
+          : e is TimeoutException
+              ? 'انتهت مهلة جلب الفصول من المصدر — تحقق من الاتصال وحاول مجددًا'
+              : 'تعذّر جلب الفصول من المصدر: $e');
     }
   }
 
@@ -901,16 +910,17 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               : _error!,
         ),
       ),
-      if (_error == 'captcha')
-        Padding(
+      Padding(
           padding: const EdgeInsets.only(bottom: 32),
           child: Pressable(
             onTap: () async {
-              await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) =>
-                          CaptchaScreen(sourceId: item.sourceId)));
+              if (_error == 'captcha') {
+                await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            CaptchaScreen(sourceId: item.sourceId)));
+              }
               setState(() => _error = null);
               _load();
             },
@@ -919,7 +929,10 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                   const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
               decoration: BoxDecoration(
                   color: _accent, borderRadius: BorderRadius.circular(999)),
-              child: Text(s.verify,
+              child: Text(
+                  _error == 'captcha'
+                      ? s.verify
+                      : (s.ar ? 'إعادة المحاولة' : 'Retry'),
                   style: const TextStyle(
                       color: Colors.white, fontWeight: FontWeight.w700)),
             ),

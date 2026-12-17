@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "app": "mangahub-sources",
-  "version": 3,
+  "version": 4,
   "updatedAt": "2026-12-17",
   "note": "ملف مصادر مانجا هاب الرسمي: التطبيق يحدّث مصادره منه تلقائيًا من GitHub. عدّل أماكن السحب هنا وارفع version عند كل تغيير.",
   "sources": [
@@ -14,9 +14,8 @@
       "searchTemplate": "/search?keyword={q}",
       "mangaPrefix": "/series/",
       "enabled": true,
-      "version": 1,
+      "version": 2,
       "selectors": {
-        "chapterLink": "a[href*='/chapter']",
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
       }
     },
