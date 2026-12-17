@@ -1,0 +1,377 @@
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/settings.dart';
+import 'data/cloud.dart';
+import 'data/db.dart';
+import 'sources/sources_store.dart';
+import 'data/services.dart';
+import 'core/models.dart';
+import 'sources/engine.dart';
+import 'data/smart_download.dart';
+import 'ui/features_ui.dart';
+import 'ui/lock_ui.dart';
+import 'ui/reader.dart';
+import 'ui/detail_ui.dart';
+import 'ui/screens.dart';
+import 'ui/settings_screens.dart';
+import 'ui/widgets.dart';
+
+final dbProvider = Provider<AppDb>((ref) => AppDb());
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    ErrorLog.log('flutter: ${details.exceptionAsString()}');
+    FlutterError.presentError(details);
+  };
+  runApp(const ProviderScope(child: MangaHubApp()));
+}
+
+class MangaHubApp extends ConsumerWidget {
+  const MangaHubApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    applyAccent(settings.accentIndex);
+    const fontFamilies = ['PlexArabic', 'Cairo', 'Tajawal', 'Amiri'];
+    final fontFamily =
+        fontFamilies[settings.fontIndex.clamp(0, fontFamilies.length - 1)];
+    ThemeData theme(Brightness b) {
+      final dark = b == Brightness.dark;
+      return ThemeData(
+        brightness: b,
+        useMaterial3: true,
+        fontFamily: fontFamily,
+        fontFamilyFallback: const ['Inter'],
+        colorScheme: ColorScheme.fromSeed(seedColor: calmBlue, brightness: b)
+            .copyWith(
+          primary: dark ? calmBlue : calmBlueLight,
+          surface: dark ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7),
+        ),
+        scaffoldBackgroundColor:
+            dark ? const Color(0xFF05070C) : const Color(0xFFF2F2F7),
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+      );
+    }
+
+    return MaterialApp(
+      title: 'مانجا هاب',
+      debugShowCheckedModeBanner: false,
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
+      themeMode: switch (settings.themeMode) {
+        AppThemeMode.dark => ThemeMode.dark,
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.system => ThemeMode.system,
+      },
+      locale: Locale(settings.arabic ? 'ar' : 'en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        cup.GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: TextScaler.linear(settings.uiScale),
+            disableAnimations: settings.batterySaver || mq.disableAnimations,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: const LockGate(child: Shell()),
+    );
+  }
+}
+
+class Shell extends ConsumerStatefulWidget {
+  const Shell({super.key});
+  @override
+  ConsumerState<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends ConsumerState<Shell>
+    with WidgetsBindingObserver {
+  int? _index; // يبدأ من «إفتح عند البدأ» بعد تحميل الإعدادات
+  bool _startupDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Future.delayed(const Duration(milliseconds: 900), _startupTasks);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// عند العودة للتطبيق: فحص فصول المفضلة والنسخ التلقائي إن حان وقتهما.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_startupDone) return;
+    if (ref.read(settingsProvider).batterySaver) return;
+    () async {
+      await runNewChaptersCheck(ref);
+      if (!mounted) return;
+      if (ref.read(settingsProvider).autoBackup) await runAutoBackup(ref);
+    }();
+  }
+
+  /// مهام عند الفتح: فحص فصول جديدة، إشعار توصيات، نسخ تلقائي.
+  Future<void> _startupTasks() async {
+    if (_startupDone || !mounted) return;
+    _startupDone = true;
+    final settings = ref.read(settingsProvider);
+    await ref.read(dbProvider).ensureDefaultCategories();
+    if (!mounted) return;
+    if (settings.batterySaver) {
+      await _openFromWidget();
+      return;
+    }
+    await runNewChaptersCheck(ref);
+    if (!mounted) return;
+    await _recommendationNotification();
+    if (!mounted) return;
+    if (settings.autoBackup) await runAutoBackup(ref);
+    if (!mounted) return;
+    if (settings.smartDeleteRead) {
+      await SmartDownload.deleteReadDownloads(ref.read(dbProvider));
+      if (!mounted) return;
+    }
+    await _refreshSourcesFromDatabase();
+    if (!mounted) return;
+    // فحص صحة المصادر عند الفتح (واي فاي + تهدئة 6 ساعات).
+    await runSourceHealthCheck(ref);
+    if (!mounted) return;
+    await _openFromWidget();
+  }
+
+  /// الضغط على ويدجت «أكمل القراءة» يفتح القارئ مباشرة عند الموضع.
+  Future<void> _openFromWidget() async {
+    final target = await SystemBridge.widgetTarget();
+    if (target == null || !mounted) return;
+    final db = ref.read(dbProvider);
+    final row = await db.mangaByKey(target['mangaKey'] ?? '');
+    final history = await db.historyFor(target['mangaKey'] ?? '');
+    if (row == null || !mounted) return;
+    if (row.hidden && !await authenticateUser(context, ref)) return;
+    if (!mounted) return;
+    final item = MangaItem(
+      sourceId: row.sourceId,
+      url: row.url,
+      title: row.title,
+      coverUrl: row.coverUrl,
+    );
+    try {
+      final details = await ref.read(engineProvider).details(item);
+      if (!mounted || details.chapters.isEmpty) return;
+      var index = details.chapters
+          .indexWhere((c) => c.url == (target['chapterUrl'] ?? ''));
+      if (index < 0 && history != null) {
+        index = details.chapters
+            .indexWhere((c) => c.number == history.chapterNumber);
+      }
+      if (index < 0) index = 0;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ReaderScreen(
+            args: ReaderArgs(item, details.chapters, index,
+                startPage: history?.lastPage ?? 0),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => DetailScreen(item: item)),
+      );
+    }
+  }
+
+  /// قاعدة البيانات تبعث أماكن السحب JSON: يُخزَّن كاشًا للعمل أوفلاين،
+  /// ومصادر المستخدم الموجودة تُحدَّث إن وصل إصدار أحدث (Cooldown/Mutex
+  /// داخل CloudService). لا تُضاف مصادر جديدة تلقائيًا — الإضافة برابط
+  /// الموقع أو باستيراد JSON بيد المستخدم.
+  Future<void> _refreshSourcesFromDatabase() async {
+    final config = ref.read(cloudConfigProvider);
+    if (!config.hasSupabase) return;
+    try {
+      final catalog = await CloudService.fetchCatalog(config);
+      if (!mounted || catalog.isEmpty) return;
+      final mine = ref.read(userSourcesProvider);
+      final notifier = ref.read(userSourcesProvider.notifier);
+      for (final remote in catalog) {
+        for (final local in mine) {
+          if (local.id == remote.id && remote.version > local.version) {
+            notifier.addOrUpdate(remote.copyWith(enabled: local.enabled));
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _recommendationNotification() async {
+    final settings = ref.read(settingsProvider);
+    if (!settings.recommendations ||
+        !settings.recommendationNotifications) {
+      return;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const day = 24 * 60 * 60 * 1000;
+    if (now - settings.lastRecommendationNotify < day) return;
+    final db = ref.read(dbProvider);
+    final favourites = (await (db.select(db.mangaRows)
+              ..where((t) => t.favourite.equals(true)))
+            .get())
+        .where((m) => !m.hidden)
+        .toList();
+    if (favourites.isEmpty) return;
+    final history = await db.select(db.historyRows).get();
+    final readKeys = history.map((h) => h.mangaKey).toSet();
+    final unread =
+        favourites.where((m) => !readKeys.contains(m.key)).toList();
+    if (unread.isEmpty) return;
+    final ar = settings.arabic;
+    await SystemBridge.notify(
+      ar ? 'توصيات من مكتبتك' : 'Recommendations from your library',
+      ar
+          ? 'عندك ${unread.length} عمل في المفضلة لسه ما قرأتوش، أولهم: ${unread.first.title}'
+          : 'You have ${unread.length} unread favourites, starting with: ${unread.first.title}',
+    );
+    ref
+        .read(settingsProvider.notifier)
+        .update((st) => st.copyWith(lastRecommendationNotify: now));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final s = S(settings.arabic);
+    _index ??= settings.startTab.clamp(0, 2);
+    final index = _index!;
+    final titles = [s.library, s.explore, s.history, s.settings];
+    final icons = [
+      Icons.collections_bookmark_rounded,
+      Icons.explore_rounded,
+      Icons.history_rounded,
+      Icons.settings_rounded,
+    ];
+    const pages = [
+      LibraryScreen(), ExploreScreen(), HistoryScreen(), SettingsScreen(),
+    ];
+    final inactive =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+    return Scaffold(
+      body: GlowBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+              child: Row(children: [
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 380),
+                    switchInCurve: Curves.easeOutCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween(
+                                begin: const Offset(0, 0.25), end: Offset.zero)
+                            .animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: Text(titles[index],
+                        key: ValueKey(index),
+                        style: const TextStyle(
+                            fontSize: 30, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+            ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 420),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween(
+                            begin: const Offset(0.04, 0), end: Offset.zero)
+                        .animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(key: ValueKey(index), child: pages[index]),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+          child: Glass(
+            radius: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final itemWidth = constraints.maxWidth / 4;
+              return Stack(children: [
+                AnimatedPositionedDirectional(
+                  duration: const Duration(milliseconds: 460),
+                  curve: Curves.easeOutBack,
+                  start: itemWidth * index,
+                  top: 0, bottom: 0, width: itemWidth,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: calmBlue.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                Row(children: [
+                  for (var i = 0; i < 4; i++)
+                    Expanded(
+                      child: Pressable(
+                        onTap: () => setState(() => _index = i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(icons[i], size: 24,
+                                color: index == i ? calmBlue : inactive),
+                            const SizedBox(height: 3),
+                            Text(titles[i],
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: index == i
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                    color:
+                                        index == i ? calmBlue : inactive)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                ]),
+              ]);
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
