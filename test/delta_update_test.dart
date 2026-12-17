@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mangahub/core/settings.dart';
 import 'package:mangahub/features/update/delta_update_service.dart';
 
 UpdateManifest manifest({String fromSha = 'abc'}) => UpdateManifest(
@@ -74,21 +75,12 @@ void main() {
   });
 
   group('الاستضافة', () {
-    test('رابط قالب غير مربوط = رسالة صادقة لا نجاح وهمي', () async {
-      final service = DeltaUpdateService(
-        manifestUrl:
-            'https://github.com/black-fire-2000/REPO-NAME/releases/latest/download/update.json',
-      );
-      expect(service.hostingConfigured, isFalse);
-      await expectLater(
-        service.check(),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains('غير مربوطة'),
-          ),
+    test('رابط قالب محفوظ يُرحَّل للرسمي قبل أي فحص', () {
+      expect(
+        migrateUpdateManifestUrl(
+          'https://github.com/black-fire-2000/REPO-NAME/releases/latest/download/update.json',
         ),
+        kUpdateManifestUrl,
       );
     });
 
@@ -192,6 +184,28 @@ void main() {
       final check = await service.check();
       expect(check.plan, UpdatePlan.patch);
       expect(check.manifest!.patchSize, 2500000);
+    });
+  });
+
+  group('رابط التحديث المدمج (v1.3.3)', () {
+    test('أي رابط قالب/قديم/فارغ يُرحَّل تلقائيًا للرسمي', () {
+      for (final saved in <String?>[
+        null,
+        '',
+        'https://github.com/REPO-NAME/MangaHub/releases/latest/download/update.json',
+        'https://example.test/old/update.json',
+      ]) {
+        expect(migrateUpdateManifestUrl(saved), kUpdateManifestUrl);
+      }
+      expect(
+        kUpdateManifestUrl,
+        'https://github.com/black-fire-2000/MangaHub/releases/latest/download/update.json',
+      );
+    });
+
+    test('الخدمة بلا وسيط تستخدم الرابط المدمج', () {
+      expect(DeltaUpdateService().manifestUrl, kUpdateManifestUrl);
+      expect(const AppSettings().updateManifestUrl, kUpdateManifestUrl);
     });
   });
 }

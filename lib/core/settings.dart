@@ -5,6 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum ReaderMode { webtoon, rtl, ltr, pagedVertical }
 
+/// رابط ملف تحديث Delta الرسمي — مدمج في التطبيق (v1.3.3):
+/// لا يضعه المستخدم ولا يراه؛ أي رابط قالب/قديم محفوظ يُستبدل به تلقائيًا.
+const kUpdateManifestUrl =
+    'https://github.com/black-fire-2000/MangaHub/releases/latest/download/update.json';
+
+/// ترحيل رابط التحديث: مهما كان المحفوظ (قالب REPO-NAME، فارغ، قديم)
+/// النتيجة دائمًا الرابط الرسمي المدمج.
+String migrateUpdateManifestUrl(String? saved) => kUpdateManifestUrl;
+
 /// وضع حجم الصفحة في القارئ.
 enum PageFit { fitWidth, fitScreen, fitHeight, original }
 
@@ -93,7 +102,7 @@ class AppSettings {
   final double uiScale;
   final int appIconIndex;
   final bool batterySaver;
-  /// رابط update.json لمحدّث Delta (قابل للضبط؛ الافتراضي GitHub Releases).
+  /// رابط update.json لمحدّث Delta — ثابت مدمج، لا حقل له في الواجهة.
   final String updateManifestUrl;
   final bool smartNight;
   final int nightStartHour;
@@ -171,8 +180,7 @@ class AppSettings {
     this.uiScale = 1.0,
     this.appIconIndex = 0,
     this.batterySaver = false,
-    this.updateManifestUrl =
-        'https://github.com/black-fire-2000/MangaHub/releases/latest/download/update.json',
+    this.updateManifestUrl = kUpdateManifestUrl,
     this.smartNight = false,
     this.nightStartHour = 22,
     this.nightEndHour = 6,
@@ -437,8 +445,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       uiScale: (p.getDouble('uiScale') ?? 1.0).clamp(0.8, 1.3),
       appIconIndex: p.getInt('appIconIndex') ?? 0,
       batterySaver: p.getBool('batterySaver') ?? false,
-      updateManifestUrl: p.getString('updateManifestUrl') ??
-          'https://github.com/black-fire-2000/MangaHub/releases/latest/download/update.json',
+      updateManifestUrl: migrateUpdateManifestUrl(p.getString('updateManifestUrl')),
       smartNight: p.getBool('smartNight') ?? false,
       nightStartHour: p.getInt('nightStartHour') ?? 22,
       nightEndHour: p.getInt('nightEndHour') ?? 6,
@@ -743,10 +750,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
           appIconIndex: i('appIconIndex', 0),
           batterySaver: b('batterySaver', false),
           updateManifestUrl:
-              ((j['updateManifestUrl'] as String?) ?? '')
-                      .startsWith('https://')
-                  ? j['updateManifestUrl'] as String
-                  : state.updateManifestUrl,
+              migrateUpdateManifestUrl(j['updateManifestUrl'] as String?),
           smartNight: b('smartNight', false),
           nightStartHour: i('nightStartHour', 22).clamp(0, 23),
           nightEndHour: i('nightEndHour', 6).clamp(0, 23),

@@ -1315,67 +1315,20 @@ class MoreSettingsPage extends ConsumerWidget {
             },
           ),
           // محدّث Delta: يظهر في نسخة التوزيع المباشر فقط (Play يحدّث بنفسه).
+          // الرابط مدمج في التطبيق (v1.3.3) — لا حقل رابط في الواجهة.
           FutureBuilder<bool>(
-            future: DeltaUpdateService(
-                    manifestUrl: ref.read(settingsProvider).updateManifestUrl)
-                .isDirectBuild(),
+            future: DeltaUpdateService().isDirectBuild(),
             builder: (context, snap) {
               if (snap.data != true) return const SizedBox.shrink();
-              final settings = ref.watch(settingsProvider);
-              final configured =
-                  !settings.updateManifestUrl.contains('REPO-NAME');
               return settingRow(
                 title: s.ar ? 'التحقق من التحديث' : 'Check for updates',
                 subtitle: s.ar
-                    ? (configured
-                        ? 'تحديث صغير الحجم عند توفر نسخة جديدة'
-                        : 'الاستضافة غير مربوطة بعد — اضغط لمعرفة الخطوة المطلوبة')
+                    ? 'تحديث صغير الحجم عند توفر نسخة جديدة'
                     : 'Small delta update when a new version is out',
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                    icon: Icon(Icons.link_rounded, color: calmBlue),
-                    tooltip: s.ar ? 'رابط التحديث' : 'Update URL',
-                    onPressed: () async {
-                      final controller = TextEditingController(
-                          text: settings.updateManifestUrl);
-                      final saved = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text(
-                              s.ar ? 'رابط ملف التحديث' : 'Update file URL'),
-                          content: TextField(
-                            controller: controller,
-                            keyboardType: TextInputType.url,
-                            decoration: const InputDecoration(
-                                hintText:
-                                    'https://…/releases/latest/download/update.json'),
-                          ),
-                          actions: [
-                            TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: Text(s.cancel)),
-                            FilledButton(
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: Text(s.save)),
-                          ],
-                        ),
-                      );
-                      if (saved == true &&
-                          controller.text.trim().isNotEmpty) {
-                        ref.read(settingsProvider.notifier).update((st) =>
-                            st.copyWith(
-                                updateManifestUrl: controller.text.trim()));
-                      }
-                    },
-                  ),
-                  Icon(Icons.system_update_rounded, color: calmBlue),
-                ]),
-                onTap: () => DeltaUpdateSheet.show(
-                  context,
-                  DeltaUpdateService(
-                      manifestUrl:
-                          ref.read(settingsProvider).updateManifestUrl),
-                ),
+                trailing:
+                    Icon(Icons.system_update_rounded, color: calmBlue),
+                onTap: () =>
+                    DeltaUpdateSheet.show(context, DeltaUpdateService()),
               );
             },
           ),
@@ -1386,7 +1339,7 @@ class MoreSettingsPage extends ConsumerWidget {
                     builder: (_) => const AdminPanelScreen())),
             child: settingRow(
               title: s.ar ? 'حول' : 'About',
-              subtitle: '${s.version}: 1.3.2',
+              subtitle: '${s.version}: 1.3.3',
             ),
           ),
         ]);

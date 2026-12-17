@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/network_limits.dart';
+import '../../core/settings.dart' show kUpdateManifestUrl;
 
 /// One release entry from update.json (produced by scripts/release-delta.sh).
 class UpdateManifest {
@@ -115,7 +116,7 @@ UpdatePlan decideUpdatePlan(UpdateManifest manifest, InstalledInfo installed) {
 
 class DeltaUpdateService {
   DeltaUpdateService({
-    required this.manifestUrl,
+    this.manifestUrl = kUpdateManifestUrl,
     Dio? dio,
     MethodChannel? channel,
     Future<Directory> Function()? updateDirProvider,
@@ -130,14 +131,11 @@ class DeltaUpdateService {
        // ignore: prefer_initializing_formals
        _updateDirProvider = updateDirProvider;
 
-  /// رابط update.json — قابل للضبط من الإعدادات. الافتراضي GitHub
-  /// Releases لمستودع black-fire-2000/MangaHub.
+  /// رابط update.json — مدمج في التطبيق، لا يضعه المستخدم.
   final String manifestUrl;
   final Dio _dio;
   final MethodChannel _channel;
   final Future<Directory> Function()? _updateDirProvider;
-
-  bool get hostingConfigured => !manifestUrl.contains('REPO-NAME');
 
   /// نسخة التوزيع المباشر فقط تحمل صلاحية التثبيت؛ نسخة Play تخفي الزر.
   Future<bool> isDirectBuild() async {
@@ -163,12 +161,6 @@ class DeltaUpdateService {
   Future<UpdateCheck> check() async {
     if (!manifestUrl.startsWith('https://')) {
       throw StateError('رابط التحديث يجب أن يكون HTTPS');
-    }
-    if (!hostingConfigured) {
-      throw StateError(
-        'استضافة التحديث غير مربوطة بعد: ضع رابط update.json '
-        'من إعدادات التحديث وسيعمل الفحص.',
-      );
     }
     final installed = await installedInfo();
     final response = await _dio.get<String>(
