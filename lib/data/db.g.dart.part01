@@ -1,0 +1,3547 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'db.dart';
+
+// ignore_for_file: type=lint
+class $MangaRowsTable extends MangaRows
+    with TableInfo<$MangaRowsTable, MangaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MangaRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _coverUrlMeta = const VerificationMeta(
+    'coverUrl',
+  );
+  @override
+  late final GeneratedColumn<String> coverUrl = GeneratedColumn<String>(
+    'cover_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _favouriteMeta = const VerificationMeta(
+    'favourite',
+  );
+  @override
+  late final GeneratedColumn<bool> favourite = GeneratedColumn<bool>(
+    'favourite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("favourite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _totalReadingSecondsMeta =
+      const VerificationMeta('totalReadingSeconds');
+  @override
+  late final GeneratedColumn<int> totalReadingSeconds = GeneratedColumn<int>(
+    'total_reading_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<int> addedAt = GeneratedColumn<int>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _hiddenMeta = const VerificationMeta('hidden');
+  @override
+  late final GeneratedColumn<bool> hidden = GeneratedColumn<bool>(
+    'hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _genresMeta = const VerificationMeta('genres');
+  @override
+  late final GeneratedColumn<String> genres = GeneratedColumn<String>(
+    'genres',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _personalRatingMeta = const VerificationMeta(
+    'personalRating',
+  );
+  @override
+  late final GeneratedColumn<double> personalRating = GeneratedColumn<double>(
+    'personal_rating',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _personalReviewMeta = const VerificationMeta(
+    'personalReview',
+  );
+  @override
+  late final GeneratedColumn<String> personalReview = GeneratedColumn<String>(
+    'personal_review',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _lastKnownChapterAtMeta =
+      const VerificationMeta('lastKnownChapterAt');
+  @override
+  late final GeneratedColumn<int> lastKnownChapterAt = GeneratedColumn<int>(
+    'last_known_chapter_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    key,
+    sourceId,
+    url,
+    title,
+    coverUrl,
+    favourite,
+    totalReadingSeconds,
+    addedAt,
+    hidden,
+    genres,
+    personalRating,
+    personalReview,
+    lastKnownChapterAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'manga_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MangaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('cover_url')) {
+      context.handle(
+        _coverUrlMeta,
+        coverUrl.isAcceptableOrUnknown(data['cover_url']!, _coverUrlMeta),
+      );
+    }
+    if (data.containsKey('favourite')) {
+      context.handle(
+        _favouriteMeta,
+        favourite.isAcceptableOrUnknown(data['favourite']!, _favouriteMeta),
+      );
+    }
+    if (data.containsKey('total_reading_seconds')) {
+      context.handle(
+        _totalReadingSecondsMeta,
+        totalReadingSeconds.isAcceptableOrUnknown(
+          data['total_reading_seconds']!,
+          _totalReadingSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    }
+    if (data.containsKey('hidden')) {
+      context.handle(
+        _hiddenMeta,
+        hidden.isAcceptableOrUnknown(data['hidden']!, _hiddenMeta),
+      );
+    }
+    if (data.containsKey('genres')) {
+      context.handle(
+        _genresMeta,
+        genres.isAcceptableOrUnknown(data['genres']!, _genresMeta),
+      );
+    }
+    if (data.containsKey('personal_rating')) {
+      context.handle(
+        _personalRatingMeta,
+        personalRating.isAcceptableOrUnknown(
+          data['personal_rating']!,
+          _personalRatingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('personal_review')) {
+      context.handle(
+        _personalReviewMeta,
+        personalReview.isAcceptableOrUnknown(
+          data['personal_review']!,
+          _personalReviewMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_known_chapter_at')) {
+      context.handle(
+        _lastKnownChapterAtMeta,
+        lastKnownChapterAt.isAcceptableOrUnknown(
+          data['last_known_chapter_at']!,
+          _lastKnownChapterAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  MangaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MangaRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      coverUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_url'],
+      ),
+      favourite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}favourite'],
+      )!,
+      totalReadingSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_reading_seconds'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added_at'],
+      )!,
+      hidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}hidden'],
+      )!,
+      genres: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genres'],
+      )!,
+      personalRating: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}personal_rating'],
+      )!,
+      personalReview: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}personal_review'],
+      )!,
+      lastKnownChapterAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_known_chapter_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MangaRowsTable createAlias(String alias) {
+    return $MangaRowsTable(attachedDatabase, alias);
+  }
+}
+
+class MangaRow extends DataClass implements Insertable<MangaRow> {
+  final String key;
+  final String sourceId;
+  final String url;
+  final String title;
+  final String? coverUrl;
+  final bool favourite;
+  final int totalReadingSeconds;
+  final int addedAt;
+  final bool hidden;
+  final String genres;
+  final double personalRating;
+  final String personalReview;
+  final int lastKnownChapterAt;
+  const MangaRow({
+    required this.key,
+    required this.sourceId,
+    required this.url,
+    required this.title,
+    this.coverUrl,
+    required this.favourite,
+    required this.totalReadingSeconds,
+    required this.addedAt,
+    required this.hidden,
+    required this.genres,
+    required this.personalRating,
+    required this.personalReview,
+    required this.lastKnownChapterAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['source_id'] = Variable<String>(sourceId);
+    map['url'] = Variable<String>(url);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || coverUrl != null) {
+      map['cover_url'] = Variable<String>(coverUrl);
+    }
+    map['favourite'] = Variable<bool>(favourite);
+    map['total_reading_seconds'] = Variable<int>(totalReadingSeconds);
+    map['added_at'] = Variable<int>(addedAt);
+    map['hidden'] = Variable<bool>(hidden);
+    map['genres'] = Variable<String>(genres);
+    map['personal_rating'] = Variable<double>(personalRating);
+    map['personal_review'] = Variable<String>(personalReview);
+    map['last_known_chapter_at'] = Variable<int>(lastKnownChapterAt);
+    return map;
+  }
+
+  MangaRowsCompanion toCompanion(bool nullToAbsent) {
+    return MangaRowsCompanion(
+      key: Value(key),
+      sourceId: Value(sourceId),
+      url: Value(url),
+      title: Value(title),
+      coverUrl: coverUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverUrl),
+      favourite: Value(favourite),
+      totalReadingSeconds: Value(totalReadingSeconds),
+      addedAt: Value(addedAt),
+      hidden: Value(hidden),
+      genres: Value(genres),
+      personalRating: Value(personalRating),
+      personalReview: Value(personalReview),
+      lastKnownChapterAt: Value(lastKnownChapterAt),
+    );
+  }
+
+  factory MangaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MangaRow(
+      key: serializer.fromJson<String>(json['key']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      url: serializer.fromJson<String>(json['url']),
+      title: serializer.fromJson<String>(json['title']),
+      coverUrl: serializer.fromJson<String?>(json['coverUrl']),
+      favourite: serializer.fromJson<bool>(json['favourite']),
+      totalReadingSeconds: serializer.fromJson<int>(
+        json['totalReadingSeconds'],
+      ),
+      addedAt: serializer.fromJson<int>(json['addedAt']),
+      hidden: serializer.fromJson<bool>(json['hidden']),
+      genres: serializer.fromJson<String>(json['genres']),
+      personalRating: serializer.fromJson<double>(json['personalRating']),
+      personalReview: serializer.fromJson<String>(json['personalReview']),
+      lastKnownChapterAt: serializer.fromJson<int>(json['lastKnownChapterAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'url': serializer.toJson<String>(url),
+      'title': serializer.toJson<String>(title),
+      'coverUrl': serializer.toJson<String?>(coverUrl),
+      'favourite': serializer.toJson<bool>(favourite),
+      'totalReadingSeconds': serializer.toJson<int>(totalReadingSeconds),
+      'addedAt': serializer.toJson<int>(addedAt),
+      'hidden': serializer.toJson<bool>(hidden),
+      'genres': serializer.toJson<String>(genres),
+      'personalRating': serializer.toJson<double>(personalRating),
+      'personalReview': serializer.toJson<String>(personalReview),
+      'lastKnownChapterAt': serializer.toJson<int>(lastKnownChapterAt),
+    };
+  }
+
+  MangaRow copyWith({
+    String? key,
+    String? sourceId,
+    String? url,
+    String? title,
+    Value<String?> coverUrl = const Value.absent(),
+    bool? favourite,
+    int? totalReadingSeconds,
+    int? addedAt,
+    bool? hidden,
+    String? genres,
+    double? personalRating,
+    String? personalReview,
+    int? lastKnownChapterAt,
+  }) => MangaRow(
+    key: key ?? this.key,
+    sourceId: sourceId ?? this.sourceId,
+    url: url ?? this.url,
+    title: title ?? this.title,
+    coverUrl: coverUrl.present ? coverUrl.value : this.coverUrl,
+    favourite: favourite ?? this.favourite,
+    totalReadingSeconds: totalReadingSeconds ?? this.totalReadingSeconds,
+    addedAt: addedAt ?? this.addedAt,
+    hidden: hidden ?? this.hidden,
+    genres: genres ?? this.genres,
+    personalRating: personalRating ?? this.personalRating,
+    personalReview: personalReview ?? this.personalReview,
+    lastKnownChapterAt: lastKnownChapterAt ?? this.lastKnownChapterAt,
+  );
+  MangaRow copyWithCompanion(MangaRowsCompanion data) {
+    return MangaRow(
+      key: data.key.present ? data.key.value : this.key,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      url: data.url.present ? data.url.value : this.url,
+      title: data.title.present ? data.title.value : this.title,
+      coverUrl: data.coverUrl.present ? data.coverUrl.value : this.coverUrl,
+      favourite: data.favourite.present ? data.favourite.value : this.favourite,
+      totalReadingSeconds: data.totalReadingSeconds.present
+          ? data.totalReadingSeconds.value
+          : this.totalReadingSeconds,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      hidden: data.hidden.present ? data.hidden.value : this.hidden,
+      genres: data.genres.present ? data.genres.value : this.genres,
+      personalRating: data.personalRating.present
+          ? data.personalRating.value
+          : this.personalRating,
+      personalReview: data.personalReview.present
+          ? data.personalReview.value
+          : this.personalReview,
+      lastKnownChapterAt: data.lastKnownChapterAt.present
+          ? data.lastKnownChapterAt.value
+          : this.lastKnownChapterAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MangaRow(')
+          ..write('key: $key, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('coverUrl: $coverUrl, ')
+          ..write('favourite: $favourite, ')
+          ..write('totalReadingSeconds: $totalReadingSeconds, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('hidden: $hidden, ')
+          ..write('genres: $genres, ')
+          ..write('personalRating: $personalRating, ')
+          ..write('personalReview: $personalReview, ')
+          ..write('lastKnownChapterAt: $lastKnownChapterAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    key,
+    sourceId,
+    url,
+    title,
+    coverUrl,
+    favourite,
+    totalReadingSeconds,
+    addedAt,
+    hidden,
+    genres,
+    personalRating,
+    personalReview,
+    lastKnownChapterAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MangaRow &&
+          other.key == this.key &&
+          other.sourceId == this.sourceId &&
+          other.url == this.url &&
+          other.title == this.title &&
+          other.coverUrl == this.coverUrl &&
+          other.favourite == this.favourite &&
+          other.totalReadingSeconds == this.totalReadingSeconds &&
+          other.addedAt == this.addedAt &&
+          other.hidden == this.hidden &&
+          other.genres == this.genres &&
+          other.personalRating == this.personalRating &&
+          other.personalReview == this.personalReview &&
+          other.lastKnownChapterAt == this.lastKnownChapterAt);
+}
+
+class MangaRowsCompanion extends UpdateCompanion<MangaRow> {
+  final Value<String> key;
+  final Value<String> sourceId;
+  final Value<String> url;
+  final Value<String> title;
+  final Value<String?> coverUrl;
+  final Value<bool> favourite;
+  final Value<int> totalReadingSeconds;
+  final Value<int> addedAt;
+  final Value<bool> hidden;
+  final Value<String> genres;
+  final Value<double> personalRating;
+  final Value<String> personalReview;
+  final Value<int> lastKnownChapterAt;
+  final Value<int> rowid;
+  const MangaRowsCompanion({
+    this.key = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.url = const Value.absent(),
+    this.title = const Value.absent(),
+    this.coverUrl = const Value.absent(),
+    this.favourite = const Value.absent(),
+    this.totalReadingSeconds = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.genres = const Value.absent(),
+    this.personalRating = const Value.absent(),
+    this.personalReview = const Value.absent(),
+    this.lastKnownChapterAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MangaRowsCompanion.insert({
+    required String key,
+    required String sourceId,
+    required String url,
+    required String title,
+    this.coverUrl = const Value.absent(),
+    this.favourite = const Value.absent(),
+    this.totalReadingSeconds = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.hidden = const Value.absent(),
+    this.genres = const Value.absent(),
+    this.personalRating = const Value.absent(),
+    this.personalReview = const Value.absent(),
+    this.lastKnownChapterAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       sourceId = Value(sourceId),
+       url = Value(url),
+       title = Value(title);
+  static Insertable<MangaRow> custom({
+    Expression<String>? key,
+    Expression<String>? sourceId,
+    Expression<String>? url,
+    Expression<String>? title,
+    Expression<String>? coverUrl,
+    Expression<bool>? favourite,
+    Expression<int>? totalReadingSeconds,
+    Expression<int>? addedAt,
+    Expression<bool>? hidden,
+    Expression<String>? genres,
+    Expression<double>? personalRating,
+    Expression<String>? personalReview,
+    Expression<int>? lastKnownChapterAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (sourceId != null) 'source_id': sourceId,
+      if (url != null) 'url': url,
+      if (title != null) 'title': title,
+      if (coverUrl != null) 'cover_url': coverUrl,
+      if (favourite != null) 'favourite': favourite,
+      if (totalReadingSeconds != null)
+        'total_reading_seconds': totalReadingSeconds,
+      if (addedAt != null) 'added_at': addedAt,
+      if (hidden != null) 'hidden': hidden,
+      if (genres != null) 'genres': genres,
+      if (personalRating != null) 'personal_rating': personalRating,
+      if (personalReview != null) 'personal_review': personalReview,
+      if (lastKnownChapterAt != null)
+        'last_known_chapter_at': lastKnownChapterAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MangaRowsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? sourceId,
+    Value<String>? url,
+    Value<String>? title,
+    Value<String?>? coverUrl,
+    Value<bool>? favourite,
+    Value<int>? totalReadingSeconds,
+    Value<int>? addedAt,
+    Value<bool>? hidden,
+    Value<String>? genres,
+    Value<double>? personalRating,
+    Value<String>? personalReview,
+    Value<int>? lastKnownChapterAt,
+    Value<int>? rowid,
+  }) {
+    return MangaRowsCompanion(
+      key: key ?? this.key,
+      sourceId: sourceId ?? this.sourceId,
+      url: url ?? this.url,
+      title: title ?? this.title,
+      coverUrl: coverUrl ?? this.coverUrl,
+      favourite: favourite ?? this.favourite,
+      totalReadingSeconds: totalReadingSeconds ?? this.totalReadingSeconds,
+      addedAt: addedAt ?? this.addedAt,
+      hidden: hidden ?? this.hidden,
+      genres: genres ?? this.genres,
+      personalRating: personalRating ?? this.personalRating,
+      personalReview: personalReview ?? this.personalReview,
+      lastKnownChapterAt: lastKnownChapterAt ?? this.lastKnownChapterAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (coverUrl.present) {
+      map['cover_url'] = Variable<String>(coverUrl.value);
+    }
+    if (favourite.present) {
+      map['favourite'] = Variable<bool>(favourite.value);
+    }
+    if (totalReadingSeconds.present) {
+      map['total_reading_seconds'] = Variable<int>(totalReadingSeconds.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<int>(addedAt.value);
+    }
+    if (hidden.present) {
+      map['hidden'] = Variable<bool>(hidden.value);
+    }
+    if (genres.present) {
+      map['genres'] = Variable<String>(genres.value);
+    }
+    if (personalRating.present) {
+      map['personal_rating'] = Variable<double>(personalRating.value);
+    }
+    if (personalReview.present) {
+      map['personal_review'] = Variable<String>(personalReview.value);
+    }
+    if (lastKnownChapterAt.present) {
+      map['last_known_chapter_at'] = Variable<int>(lastKnownChapterAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MangaRowsCompanion(')
+          ..write('key: $key, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('coverUrl: $coverUrl, ')
+          ..write('favourite: $favourite, ')
+          ..write('totalReadingSeconds: $totalReadingSeconds, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('hidden: $hidden, ')
+          ..write('genres: $genres, ')
+          ..write('personalRating: $personalRating, ')
+          ..write('personalReview: $personalReview, ')
+          ..write('lastKnownChapterAt: $lastKnownChapterAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ChapterRowsTable extends ChapterRows
+    with TableInfo<$ChapterRowsTable, ChapterRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChapterRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _mangaKeyMeta = const VerificationMeta(
+    'mangaKey',
+  );
+  @override
+  late final GeneratedColumn<String> mangaKey = GeneratedColumn<String>(
+    'manga_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<double> number = GeneratedColumn<double>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _readMeta = const VerificationMeta('read');
+  @override
+  late final GeneratedColumn<bool> read = GeneratedColumn<bool>(
+    'read',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("read" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastPageMeta = const VerificationMeta(
+    'lastPage',
+  );
+  @override
+  late final GeneratedColumn<int> lastPage = GeneratedColumn<int>(
+    'last_page',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalPagesMeta = const VerificationMeta(
+    'totalPages',
+  );
+  @override
+  late final GeneratedColumn<int> totalPages = GeneratedColumn<int>(
+    'total_pages',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _downloadPathMeta = const VerificationMeta(
+    'downloadPath',
+  );
+  @override
+  late final GeneratedColumn<String> downloadPath = GeneratedColumn<String>(
+    'download_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _readAtMeta = const VerificationMeta('readAt');
+  @override
+  late final GeneratedColumn<int> readAt = GeneratedColumn<int>(
+    'read_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    mangaKey,
+    url,
+    title,
+    number,
+    read,
+    lastPage,
+    totalPages,
+    downloadPath,
+    readAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chapter_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChapterRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('manga_key')) {
+      context.handle(
+        _mangaKeyMeta,
+        mangaKey.isAcceptableOrUnknown(data['manga_key']!, _mangaKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mangaKeyMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    }
+    if (data.containsKey('read')) {
+      context.handle(
+        _readMeta,
+        read.isAcceptableOrUnknown(data['read']!, _readMeta),
+      );
+    }
+    if (data.containsKey('last_page')) {
+      context.handle(
+        _lastPageMeta,
+        lastPage.isAcceptableOrUnknown(data['last_page']!, _lastPageMeta),
+      );
+    }
+    if (data.containsKey('total_pages')) {
+      context.handle(
+        _totalPagesMeta,
+        totalPages.isAcceptableOrUnknown(data['total_pages']!, _totalPagesMeta),
+      );
+    }
+    if (data.containsKey('download_path')) {
+      context.handle(
+        _downloadPathMeta,
+        downloadPath.isAcceptableOrUnknown(
+          data['download_path']!,
+          _downloadPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('read_at')) {
+      context.handle(
+        _readAtMeta,
+        readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {mangaKey, url};
+  @override
+  ChapterRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChapterRow(
+      mangaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manga_key'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}number'],
+      )!,
+      read: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}read'],
+      )!,
+      lastPage: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_page'],
+      )!,
+      totalPages: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_pages'],
+      )!,
+      downloadPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}download_path'],
+      ),
+      readAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}read_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ChapterRowsTable createAlias(String alias) {
+    return $ChapterRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ChapterRow extends DataClass implements Insertable<ChapterRow> {
+  final String mangaKey;
+  final String url;
+  final String title;
+  final double number;
+  final bool read;
+  final int lastPage;
+  final int totalPages;
+  final String? downloadPath;
+  final int readAt;
+  const ChapterRow({
+    required this.mangaKey,
+    required this.url,
+    required this.title,
+    required this.number,
+    required this.read,
+    required this.lastPage,
+    required this.totalPages,
+    this.downloadPath,
+    required this.readAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['manga_key'] = Variable<String>(mangaKey);
+    map['url'] = Variable<String>(url);
+    map['title'] = Variable<String>(title);
+    map['number'] = Variable<double>(number);
+    map['read'] = Variable<bool>(read);
+    map['last_page'] = Variable<int>(lastPage);
+    map['total_pages'] = Variable<int>(totalPages);
+    if (!nullToAbsent || downloadPath != null) {
+      map['download_path'] = Variable<String>(downloadPath);
+    }
+    map['read_at'] = Variable<int>(readAt);
+    return map;
+  }
+
+  ChapterRowsCompanion toCompanion(bool nullToAbsent) {
+    return ChapterRowsCompanion(
+      mangaKey: Value(mangaKey),
+      url: Value(url),
+      title: Value(title),
+      number: Value(number),
+      read: Value(read),
+      lastPage: Value(lastPage),
+      totalPages: Value(totalPages),
+      downloadPath: downloadPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(downloadPath),
+      readAt: Value(readAt),
+    );
+  }
+
+  factory ChapterRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChapterRow(
+      mangaKey: serializer.fromJson<String>(json['mangaKey']),
+      url: serializer.fromJson<String>(json['url']),
+      title: serializer.fromJson<String>(json['title']),
+      number: serializer.fromJson<double>(json['number']),
+      read: serializer.fromJson<bool>(json['read']),
+      lastPage: serializer.fromJson<int>(json['lastPage']),
+      totalPages: serializer.fromJson<int>(json['totalPages']),
+      downloadPath: serializer.fromJson<String?>(json['downloadPath']),
+      readAt: serializer.fromJson<int>(json['readAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'mangaKey': serializer.toJson<String>(mangaKey),
+      'url': serializer.toJson<String>(url),
+      'title': serializer.toJson<String>(title),
+      'number': serializer.toJson<double>(number),
+      'read': serializer.toJson<bool>(read),
+      'lastPage': serializer.toJson<int>(lastPage),
+      'totalPages': serializer.toJson<int>(totalPages),
+      'downloadPath': serializer.toJson<String?>(downloadPath),
+      'readAt': serializer.toJson<int>(readAt),
+    };
+  }
+
+  ChapterRow copyWith({
+    String? mangaKey,
+    String? url,
+    String? title,
+    double? number,
+    bool? read,
+    int? lastPage,
+    int? totalPages,
+    Value<String?> downloadPath = const Value.absent(),
+    int? readAt,
+  }) => ChapterRow(
+    mangaKey: mangaKey ?? this.mangaKey,
+    url: url ?? this.url,
+    title: title ?? this.title,
+    number: number ?? this.number,
+    read: read ?? this.read,
+    lastPage: lastPage ?? this.lastPage,
+    totalPages: totalPages ?? this.totalPages,
+    downloadPath: downloadPath.present ? downloadPath.value : this.downloadPath,
+    readAt: readAt ?? this.readAt,
+  );
+  ChapterRow copyWithCompanion(ChapterRowsCompanion data) {
+    return ChapterRow(
+      mangaKey: data.mangaKey.present ? data.mangaKey.value : this.mangaKey,
+      url: data.url.present ? data.url.value : this.url,
+      title: data.title.present ? data.title.value : this.title,
+      number: data.number.present ? data.number.value : this.number,
+      read: data.read.present ? data.read.value : this.read,
+      lastPage: data.lastPage.present ? data.lastPage.value : this.lastPage,
+      totalPages: data.totalPages.present
+          ? data.totalPages.value
+          : this.totalPages,
+      downloadPath: data.downloadPath.present
+          ? data.downloadPath.value
+          : this.downloadPath,
+      readAt: data.readAt.present ? data.readAt.value : this.readAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChapterRow(')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('number: $number, ')
+          ..write('read: $read, ')
+          ..write('lastPage: $lastPage, ')
+          ..write('totalPages: $totalPages, ')
+          ..write('downloadPath: $downloadPath, ')
+          ..write('readAt: $readAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    mangaKey,
+    url,
+    title,
+    number,
+    read,
+    lastPage,
+    totalPages,
+    downloadPath,
+    readAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChapterRow &&
+          other.mangaKey == this.mangaKey &&
+          other.url == this.url &&
+          other.title == this.title &&
+          other.number == this.number &&
+          other.read == this.read &&
+          other.lastPage == this.lastPage &&
+          other.totalPages == this.totalPages &&
+          other.downloadPath == this.downloadPath &&
+          other.readAt == this.readAt);
+}
+
+class ChapterRowsCompanion extends UpdateCompanion<ChapterRow> {
+  final Value<String> mangaKey;
+  final Value<String> url;
+  final Value<String> title;
+  final Value<double> number;
+  final Value<bool> read;
+  final Value<int> lastPage;
+  final Value<int> totalPages;
+  final Value<String?> downloadPath;
+  final Value<int> readAt;
+  final Value<int> rowid;
+  const ChapterRowsCompanion({
+    this.mangaKey = const Value.absent(),
+    this.url = const Value.absent(),
+    this.title = const Value.absent(),
+    this.number = const Value.absent(),
+    this.read = const Value.absent(),
+    this.lastPage = const Value.absent(),
+    this.totalPages = const Value.absent(),
+    this.downloadPath = const Value.absent(),
+    this.readAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ChapterRowsCompanion.insert({
+    required String mangaKey,
+    required String url,
+    required String title,
+    this.number = const Value.absent(),
+    this.read = const Value.absent(),
+    this.lastPage = const Value.absent(),
+    this.totalPages = const Value.absent(),
+    this.downloadPath = const Value.absent(),
+    this.readAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : mangaKey = Value(mangaKey),
+       url = Value(url),
+       title = Value(title);
+  static Insertable<ChapterRow> custom({
+    Expression<String>? mangaKey,
+    Expression<String>? url,
+    Expression<String>? title,
+    Expression<double>? number,
+    Expression<bool>? read,
+    Expression<int>? lastPage,
+    Expression<int>? totalPages,
+    Expression<String>? downloadPath,
+    Expression<int>? readAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (mangaKey != null) 'manga_key': mangaKey,
+      if (url != null) 'url': url,
+      if (title != null) 'title': title,
+      if (number != null) 'number': number,
+      if (read != null) 'read': read,
+      if (lastPage != null) 'last_page': lastPage,
+      if (totalPages != null) 'total_pages': totalPages,
+      if (downloadPath != null) 'download_path': downloadPath,
+      if (readAt != null) 'read_at': readAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ChapterRowsCompanion copyWith({
+    Value<String>? mangaKey,
+    Value<String>? url,
+    Value<String>? title,
+    Value<double>? number,
+    Value<bool>? read,
+    Value<int>? lastPage,
+    Value<int>? totalPages,
+    Value<String?>? downloadPath,
+    Value<int>? readAt,
+    Value<int>? rowid,
+  }) {
+    return ChapterRowsCompanion(
+      mangaKey: mangaKey ?? this.mangaKey,
+      url: url ?? this.url,
+      title: title ?? this.title,
+      number: number ?? this.number,
+      read: read ?? this.read,
+      lastPage: lastPage ?? this.lastPage,
+      totalPages: totalPages ?? this.totalPages,
+      downloadPath: downloadPath ?? this.downloadPath,
+      readAt: readAt ?? this.readAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (mangaKey.present) {
+      map['manga_key'] = Variable<String>(mangaKey.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<double>(number.value);
+    }
+    if (read.present) {
+      map['read'] = Variable<bool>(read.value);
+    }
+    if (lastPage.present) {
+      map['last_page'] = Variable<int>(lastPage.value);
+    }
+    if (totalPages.present) {
+      map['total_pages'] = Variable<int>(totalPages.value);
+    }
+    if (downloadPath.present) {
+      map['download_path'] = Variable<String>(downloadPath.value);
+    }
+    if (readAt.present) {
+      map['read_at'] = Variable<int>(readAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChapterRowsCompanion(')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('number: $number, ')
+          ..write('read: $read, ')
+          ..write('lastPage: $lastPage, ')
+          ..write('totalPages: $totalPages, ')
+          ..write('downloadPath: $downloadPath, ')
+          ..write('readAt: $readAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HistoryRowsTable extends HistoryRows
+    with TableInfo<$HistoryRowsTable, HistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HistoryRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _mangaKeyMeta = const VerificationMeta(
+    'mangaKey',
+  );
+  @override
+  late final GeneratedColumn<String> mangaKey = GeneratedColumn<String>(
+    'manga_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chapterUrlMeta = const VerificationMeta(
+    'chapterUrl',
+  );
+  @override
+  late final GeneratedColumn<String> chapterUrl = GeneratedColumn<String>(
+    'chapter_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chapterTitleMeta = const VerificationMeta(
+    'chapterTitle',
+  );
+  @override
+  late final GeneratedColumn<String> chapterTitle = GeneratedColumn<String>(
+    'chapter_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _chapterNumberMeta = const VerificationMeta(
+    'chapterNumber',
+  );
+  @override
+  late final GeneratedColumn<double> chapterNumber = GeneratedColumn<double>(
+    'chapter_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastPageMeta = const VerificationMeta(
+    'lastPage',
+  );
+  @override
+  late final GeneratedColumn<int> lastPage = GeneratedColumn<int>(
+    'last_page',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalPagesMeta = const VerificationMeta(
+    'totalPages',
+  );
+  @override
+  late final GeneratedColumn<int> totalPages = GeneratedColumn<int>(
+    'total_pages',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastReadAtMeta = const VerificationMeta(
+    'lastReadAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastReadAt = GeneratedColumn<int>(
+    'last_read_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    mangaKey,
+    chapterUrl,
+    chapterTitle,
+    chapterNumber,
+    lastPage,
+    totalPages,
+    lastReadAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'history_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('manga_key')) {
+      context.handle(
+        _mangaKeyMeta,
+        mangaKey.isAcceptableOrUnknown(data['manga_key']!, _mangaKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mangaKeyMeta);
+    }
+    if (data.containsKey('chapter_url')) {
+      context.handle(
+        _chapterUrlMeta,
+        chapterUrl.isAcceptableOrUnknown(data['chapter_url']!, _chapterUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chapterUrlMeta);
+    }
+    if (data.containsKey('chapter_title')) {
+      context.handle(
+        _chapterTitleMeta,
+        chapterTitle.isAcceptableOrUnknown(
+          data['chapter_title']!,
+          _chapterTitleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chapter_number')) {
+      context.handle(
+        _chapterNumberMeta,
+        chapterNumber.isAcceptableOrUnknown(
+          data['chapter_number']!,
+          _chapterNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_page')) {
+      context.handle(
+        _lastPageMeta,
+        lastPage.isAcceptableOrUnknown(data['last_page']!, _lastPageMeta),
+      );
+    }
+    if (data.containsKey('total_pages')) {
+      context.handle(
+        _totalPagesMeta,
+        totalPages.isAcceptableOrUnknown(data['total_pages']!, _totalPagesMeta),
+      );
+    }
+    if (data.containsKey('last_read_at')) {
+      context.handle(
+        _lastReadAtMeta,
+        lastReadAt.isAcceptableOrUnknown(
+          data['last_read_at']!,
+          _lastReadAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastReadAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {mangaKey};
+  @override
+  HistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HistoryRow(
+      mangaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manga_key'],
+      )!,
+      chapterUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_url'],
+      )!,
+      chapterTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapter_title'],
+      )!,
+      chapterNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}chapter_number'],
+      )!,
+      lastPage: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_page'],
+      )!,
+      totalPages: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_pages'],
+      )!,
+      lastReadAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_read_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HistoryRowsTable createAlias(String alias) {
+    return $HistoryRowsTable(attachedDatabase, alias);
+  }
+}
+
+class HistoryRow extends DataClass implements Insertable<HistoryRow> {
+  final String mangaKey;
+  final String chapterUrl;
+  final String chapterTitle;
+  final double chapterNumber;
+  final int lastPage;
+  final int totalPages;
+  final int lastReadAt;
+  const HistoryRow({
+    required this.mangaKey,
+    required this.chapterUrl,
+    required this.chapterTitle,
+    required this.chapterNumber,
+    required this.lastPage,
+    required this.totalPages,
+    required this.lastReadAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['manga_key'] = Variable<String>(mangaKey);
+    map['chapter_url'] = Variable<String>(chapterUrl);
+    map['chapter_title'] = Variable<String>(chapterTitle);
+    map['chapter_number'] = Variable<double>(chapterNumber);
+    map['last_page'] = Variable<int>(lastPage);
+    map['total_pages'] = Variable<int>(totalPages);
+    map['last_read_at'] = Variable<int>(lastReadAt);
+    return map;
+  }
+
+  HistoryRowsCompanion toCompanion(bool nullToAbsent) {
+    return HistoryRowsCompanion(
+      mangaKey: Value(mangaKey),
+      chapterUrl: Value(chapterUrl),
+      chapterTitle: Value(chapterTitle),
+      chapterNumber: Value(chapterNumber),
+      lastPage: Value(lastPage),
+      totalPages: Value(totalPages),
+      lastReadAt: Value(lastReadAt),
+    );
+  }
+
+  factory HistoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HistoryRow(
+      mangaKey: serializer.fromJson<String>(json['mangaKey']),
+      chapterUrl: serializer.fromJson<String>(json['chapterUrl']),
+      chapterTitle: serializer.fromJson<String>(json['chapterTitle']),
+      chapterNumber: serializer.fromJson<double>(json['chapterNumber']),
+      lastPage: serializer.fromJson<int>(json['lastPage']),
+      totalPages: serializer.fromJson<int>(json['totalPages']),
+      lastReadAt: serializer.fromJson<int>(json['lastReadAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'mangaKey': serializer.toJson<String>(mangaKey),
+      'chapterUrl': serializer.toJson<String>(chapterUrl),
+      'chapterTitle': serializer.toJson<String>(chapterTitle),
+      'chapterNumber': serializer.toJson<double>(chapterNumber),
+      'lastPage': serializer.toJson<int>(lastPage),
+      'totalPages': serializer.toJson<int>(totalPages),
+      'lastReadAt': serializer.toJson<int>(lastReadAt),
+    };
+  }
+
+  HistoryRow copyWith({
+    String? mangaKey,
+    String? chapterUrl,
+    String? chapterTitle,
+    double? chapterNumber,
+    int? lastPage,
+    int? totalPages,
+    int? lastReadAt,
+  }) => HistoryRow(
+    mangaKey: mangaKey ?? this.mangaKey,
+    chapterUrl: chapterUrl ?? this.chapterUrl,
+    chapterTitle: chapterTitle ?? this.chapterTitle,
+    chapterNumber: chapterNumber ?? this.chapterNumber,
+    lastPage: lastPage ?? this.lastPage,
+    totalPages: totalPages ?? this.totalPages,
+    lastReadAt: lastReadAt ?? this.lastReadAt,
+  );
+  HistoryRow copyWithCompanion(HistoryRowsCompanion data) {
+    return HistoryRow(
+      mangaKey: data.mangaKey.present ? data.mangaKey.value : this.mangaKey,
+      chapterUrl: data.chapterUrl.present
+          ? data.chapterUrl.value
+          : this.chapterUrl,
+      chapterTitle: data.chapterTitle.present
+          ? data.chapterTitle.value
+          : this.chapterTitle,
+      chapterNumber: data.chapterNumber.present
+          ? data.chapterNumber.value
+          : this.chapterNumber,
+      lastPage: data.lastPage.present ? data.lastPage.value : this.lastPage,
+      totalPages: data.totalPages.present
+          ? data.totalPages.value
+          : this.totalPages,
+      lastReadAt: data.lastReadAt.present
+          ? data.lastReadAt.value
+          : this.lastReadAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HistoryRow(')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('chapterUrl: $chapterUrl, ')
+          ..write('chapterTitle: $chapterTitle, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('lastPage: $lastPage, ')
+          ..write('totalPages: $totalPages, ')
+          ..write('lastReadAt: $lastReadAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    mangaKey,
+    chapterUrl,
+    chapterTitle,
+    chapterNumber,
+    lastPage,
+    totalPages,
+    lastReadAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HistoryRow &&
+          other.mangaKey == this.mangaKey &&
+          other.chapterUrl == this.chapterUrl &&
+          other.chapterTitle == this.chapterTitle &&
+          other.chapterNumber == this.chapterNumber &&
+          other.lastPage == this.lastPage &&
+          other.totalPages == this.totalPages &&
+          other.lastReadAt == this.lastReadAt);
+}
+
+class HistoryRowsCompanion extends UpdateCompanion<HistoryRow> {
+  final Value<String> mangaKey;
+  final Value<String> chapterUrl;
+  final Value<String> chapterTitle;
+  final Value<double> chapterNumber;
+  final Value<int> lastPage;
+  final Value<int> totalPages;
+  final Value<int> lastReadAt;
+  final Value<int> rowid;
+  const HistoryRowsCompanion({
+    this.mangaKey = const Value.absent(),
+    this.chapterUrl = const Value.absent(),
+    this.chapterTitle = const Value.absent(),
+    this.chapterNumber = const Value.absent(),
+    this.lastPage = const Value.absent(),
+    this.totalPages = const Value.absent(),
+    this.lastReadAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HistoryRowsCompanion.insert({
+    required String mangaKey,
+    required String chapterUrl,
+    this.chapterTitle = const Value.absent(),
+    this.chapterNumber = const Value.absent(),
+    this.lastPage = const Value.absent(),
+    this.totalPages = const Value.absent(),
+    required int lastReadAt,
+    this.rowid = const Value.absent(),
+  }) : mangaKey = Value(mangaKey),
+       chapterUrl = Value(chapterUrl),
+       lastReadAt = Value(lastReadAt);
+  static Insertable<HistoryRow> custom({
+    Expression<String>? mangaKey,
+    Expression<String>? chapterUrl,
+    Expression<String>? chapterTitle,
+    Expression<double>? chapterNumber,
+    Expression<int>? lastPage,
+    Expression<int>? totalPages,
+    Expression<int>? lastReadAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (mangaKey != null) 'manga_key': mangaKey,
+      if (chapterUrl != null) 'chapter_url': chapterUrl,
+      if (chapterTitle != null) 'chapter_title': chapterTitle,
+      if (chapterNumber != null) 'chapter_number': chapterNumber,
+      if (lastPage != null) 'last_page': lastPage,
+      if (totalPages != null) 'total_pages': totalPages,
+      if (lastReadAt != null) 'last_read_at': lastReadAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HistoryRowsCompanion copyWith({
+    Value<String>? mangaKey,
+    Value<String>? chapterUrl,
+    Value<String>? chapterTitle,
+    Value<double>? chapterNumber,
+    Value<int>? lastPage,
+    Value<int>? totalPages,
+    Value<int>? lastReadAt,
+    Value<int>? rowid,
+  }) {
+    return HistoryRowsCompanion(
+      mangaKey: mangaKey ?? this.mangaKey,
+      chapterUrl: chapterUrl ?? this.chapterUrl,
+      chapterTitle: chapterTitle ?? this.chapterTitle,
+      chapterNumber: chapterNumber ?? this.chapterNumber,
+      lastPage: lastPage ?? this.lastPage,
+      totalPages: totalPages ?? this.totalPages,
+      lastReadAt: lastReadAt ?? this.lastReadAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (mangaKey.present) {
+      map['manga_key'] = Variable<String>(mangaKey.value);
+    }
+    if (chapterUrl.present) {
+      map['chapter_url'] = Variable<String>(chapterUrl.value);
+    }
+    if (chapterTitle.present) {
+      map['chapter_title'] = Variable<String>(chapterTitle.value);
+    }
+    if (chapterNumber.present) {
+      map['chapter_number'] = Variable<double>(chapterNumber.value);
+    }
+    if (lastPage.present) {
+      map['last_page'] = Variable<int>(lastPage.value);
+    }
+    if (totalPages.present) {
+      map['total_pages'] = Variable<int>(totalPages.value);
+    }
+    if (lastReadAt.present) {
+      map['last_read_at'] = Variable<int>(lastReadAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HistoryRowsCompanion(')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('chapterUrl: $chapterUrl, ')
+          ..write('chapterTitle: $chapterTitle, ')
+          ..write('chapterNumber: $chapterNumber, ')
+          ..write('lastPage: $lastPage, ')
+          ..write('totalPages: $totalPages, ')
+          ..write('lastReadAt: $lastReadAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CategoryRowsTable extends CategoryRows
+    with TableInfo<$CategoryRowsTable, CategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoryRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'category_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $CategoryRowsTable createAlias(String alias) {
+    return $CategoryRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CategoryRow extends DataClass implements Insertable<CategoryRow> {
+  final int id;
+  final String name;
+  const CategoryRow({required this.id, required this.name});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  CategoryRowsCompanion toCompanion(bool nullToAbsent) {
+    return CategoryRowsCompanion(id: Value(id), name: Value(name));
+  }
+
+  factory CategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoryRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  CategoryRow copyWith({int? id, String? name}) =>
+      CategoryRow(id: id ?? this.id, name: name ?? this.name);
+  CategoryRow copyWithCompanion(CategoryRowsCompanion data) {
+    return CategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryRow(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoryRow && other.id == this.id && other.name == this.name);
+}
+
+class CategoryRowsCompanion extends UpdateCompanion<CategoryRow> {
+  final Value<int> id;
+  final Value<String> name;
+  const CategoryRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+  });
+  CategoryRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+  }) : name = Value(name);
+  static Insertable<CategoryRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+    });
+  }
+
+  CategoryRowsCompanion copyWith({Value<int>? id, Value<String>? name}) {
+    return CategoryRowsCompanion(id: id ?? this.id, name: name ?? this.name);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CategoryMangaRowsTable extends CategoryMangaRows
+    with TableInfo<$CategoryMangaRowsTable, CategoryMangaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoryMangaRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mangaKeyMeta = const VerificationMeta(
+    'mangaKey',
+  );
+  @override
+  late final GeneratedColumn<String> mangaKey = GeneratedColumn<String>(
+    'manga_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [categoryId, mangaKey];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'category_manga_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CategoryMangaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('manga_key')) {
+      context.handle(
+        _mangaKeyMeta,
+        mangaKey.isAcceptableOrUnknown(data['manga_key']!, _mangaKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mangaKeyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {categoryId, mangaKey};
+  @override
+  CategoryMangaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CategoryMangaRow(
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+      mangaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manga_key'],
+      )!,
+    );
+  }
+
+  @override
+  $CategoryMangaRowsTable createAlias(String alias) {
+    return $CategoryMangaRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CategoryMangaRow extends DataClass
+    implements Insertable<CategoryMangaRow> {
+  final int categoryId;
+  final String mangaKey;
+  const CategoryMangaRow({required this.categoryId, required this.mangaKey});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['category_id'] = Variable<int>(categoryId);
+    map['manga_key'] = Variable<String>(mangaKey);
+    return map;
+  }
+
+  CategoryMangaRowsCompanion toCompanion(bool nullToAbsent) {
+    return CategoryMangaRowsCompanion(
+      categoryId: Value(categoryId),
+      mangaKey: Value(mangaKey),
+    );
+  }
+
+  factory CategoryMangaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CategoryMangaRow(
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+      mangaKey: serializer.fromJson<String>(json['mangaKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'categoryId': serializer.toJson<int>(categoryId),
+      'mangaKey': serializer.toJson<String>(mangaKey),
+    };
+  }
+
+  CategoryMangaRow copyWith({int? categoryId, String? mangaKey}) =>
+      CategoryMangaRow(
+        categoryId: categoryId ?? this.categoryId,
+        mangaKey: mangaKey ?? this.mangaKey,
+      );
+  CategoryMangaRow copyWithCompanion(CategoryMangaRowsCompanion data) {
+    return CategoryMangaRow(
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      mangaKey: data.mangaKey.present ? data.mangaKey.value : this.mangaKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryMangaRow(')
+          ..write('categoryId: $categoryId, ')
+          ..write('mangaKey: $mangaKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(categoryId, mangaKey);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CategoryMangaRow &&
+          other.categoryId == this.categoryId &&
+          other.mangaKey == this.mangaKey);
+}
+
+class CategoryMangaRowsCompanion extends UpdateCompanion<CategoryMangaRow> {
+  final Value<int> categoryId;
+  final Value<String> mangaKey;
+  final Value<int> rowid;
+  const CategoryMangaRowsCompanion({
+    this.categoryId = const Value.absent(),
+    this.mangaKey = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CategoryMangaRowsCompanion.insert({
+    required int categoryId,
+    required String mangaKey,
+    this.rowid = const Value.absent(),
+  }) : categoryId = Value(categoryId),
+       mangaKey = Value(mangaKey);
+  static Insertable<CategoryMangaRow> custom({
+    Expression<int>? categoryId,
+    Expression<String>? mangaKey,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (categoryId != null) 'category_id': categoryId,
+      if (mangaKey != null) 'manga_key': mangaKey,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CategoryMangaRowsCompanion copyWith({
+    Value<int>? categoryId,
+    Value<String>? mangaKey,
+    Value<int>? rowid,
+  }) {
+    return CategoryMangaRowsCompanion(
+      categoryId: categoryId ?? this.categoryId,
+      mangaKey: mangaKey ?? this.mangaKey,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (mangaKey.present) {
+      map['manga_key'] = Variable<String>(mangaKey.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoryMangaRowsCompanion(')
+          ..write('categoryId: $categoryId, ')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReadingDayRowsTable extends ReadingDayRows
+    with TableInfo<$ReadingDayRowsTable, ReadingDayRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReadingDayRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _secondsMeta = const VerificationMeta(
+    'seconds',
+  );
+  @override
+  late final GeneratedColumn<int> seconds = GeneratedColumn<int>(
+    'seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _chaptersReadMeta = const VerificationMeta(
+    'chaptersRead',
+  );
+  @override
+  late final GeneratedColumn<int> chaptersRead = GeneratedColumn<int>(
+    'chapters_read',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, seconds, chaptersRead];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reading_day_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReadingDayRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('seconds')) {
+      context.handle(
+        _secondsMeta,
+        seconds.isAcceptableOrUnknown(data['seconds']!, _secondsMeta),
+      );
+    }
+    if (data.containsKey('chapters_read')) {
+      context.handle(
+        _chaptersReadMeta,
+        chaptersRead.isAcceptableOrUnknown(
+          data['chapters_read']!,
+          _chaptersReadMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  ReadingDayRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReadingDayRow(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      seconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seconds'],
+      )!,
+      chaptersRead: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapters_read'],
+      )!,
+    );
+  }
+
+  @override
+  $ReadingDayRowsTable createAlias(String alias) {
+    return $ReadingDayRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ReadingDayRow extends DataClass implements Insertable<ReadingDayRow> {
+  final String day;
+  final int seconds;
+  final int chaptersRead;
+  const ReadingDayRow({
+    required this.day,
+    required this.seconds,
+    required this.chaptersRead,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['seconds'] = Variable<int>(seconds);
+    map['chapters_read'] = Variable<int>(chaptersRead);
+    return map;
+  }
+
+  ReadingDayRowsCompanion toCompanion(bool nullToAbsent) {
+    return ReadingDayRowsCompanion(
+      day: Value(day),
+      seconds: Value(seconds),
+      chaptersRead: Value(chaptersRead),
+    );
+  }
+
+  factory ReadingDayRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReadingDayRow(
+      day: serializer.fromJson<String>(json['day']),
+      seconds: serializer.fromJson<int>(json['seconds']),
+      chaptersRead: serializer.fromJson<int>(json['chaptersRead']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'seconds': serializer.toJson<int>(seconds),
+      'chaptersRead': serializer.toJson<int>(chaptersRead),
+    };
+  }
+
+  ReadingDayRow copyWith({String? day, int? seconds, int? chaptersRead}) =>
+      ReadingDayRow(
+        day: day ?? this.day,
+        seconds: seconds ?? this.seconds,
+        chaptersRead: chaptersRead ?? this.chaptersRead,
+      );
+  ReadingDayRow copyWithCompanion(ReadingDayRowsCompanion data) {
+    return ReadingDayRow(
+      day: data.day.present ? data.day.value : this.day,
+      seconds: data.seconds.present ? data.seconds.value : this.seconds,
+      chaptersRead: data.chaptersRead.present
+          ? data.chaptersRead.value
+          : this.chaptersRead,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingDayRow(')
+          ..write('day: $day, ')
+          ..write('seconds: $seconds, ')
+          ..write('chaptersRead: $chaptersRead')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, seconds, chaptersRead);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReadingDayRow &&
+          other.day == this.day &&
+          other.seconds == this.seconds &&
+          other.chaptersRead == this.chaptersRead);
+}
+
+class ReadingDayRowsCompanion extends UpdateCompanion<ReadingDayRow> {
+  final Value<String> day;
+  final Value<int> seconds;
+  final Value<int> chaptersRead;
+  final Value<int> rowid;
+  const ReadingDayRowsCompanion({
+    this.day = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.chaptersRead = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReadingDayRowsCompanion.insert({
+    required String day,
+    this.seconds = const Value.absent(),
+    this.chaptersRead = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : day = Value(day);
+  static Insertable<ReadingDayRow> custom({
+    Expression<String>? day,
+    Expression<int>? seconds,
+    Expression<int>? chaptersRead,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (seconds != null) 'seconds': seconds,
+      if (chaptersRead != null) 'chapters_read': chaptersRead,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReadingDayRowsCompanion copyWith({
+    Value<String>? day,
+    Value<int>? seconds,
+    Value<int>? chaptersRead,
+    Value<int>? rowid,
+  }) {
+    return ReadingDayRowsCompanion(
+      day: day ?? this.day,
+      seconds: seconds ?? this.seconds,
+      chaptersRead: chaptersRead ?? this.chaptersRead,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (seconds.present) {
+      map['seconds'] = Variable<int>(seconds.value);
+    }
+    if (chaptersRead.present) {
+      map['chapters_read'] = Variable<int>(chaptersRead.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReadingDayRowsCompanion(')
+          ..write('day: $day, ')
+          ..write('seconds: $seconds, ')
+          ..write('chaptersRead: $chaptersRead, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaylistRowsTable extends PlaylistRows
+    with TableInfo<$PlaylistRowsTable, PlaylistRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlist_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaylistRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaylistRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaylistRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistRowsTable createAlias(String alias) {
+    return $PlaylistRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
+  final int id;
+  final String name;
+  final int createdAt;
+  const PlaylistRow({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  PlaylistRowsCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PlaylistRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaylistRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  PlaylistRow copyWith({int? id, String? name, int? createdAt}) => PlaylistRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PlaylistRow copyWithCompanion(PlaylistRowsCompanion data) {
+    return PlaylistRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaylistRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class PlaylistRowsCompanion extends UpdateCompanion<PlaylistRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> createdAt;
+  const PlaylistRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PlaylistRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.createdAt = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<PlaylistRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PlaylistRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? createdAt,
+  }) {
+    return PlaylistRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaylistItemRowsTable extends PlaylistItemRows
+    with TableInfo<$PlaylistItemRowsTable, PlaylistItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistItemRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _playlistIdMeta = const VerificationMeta(
+    'playlistId',
+  );
+  @override
+  late final GeneratedColumn<int> playlistId = GeneratedColumn<int>(
+    'playlist_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mangaKeyMeta = const VerificationMeta(
+    'mangaKey',
+  );
+  @override
+  late final GeneratedColumn<String> mangaKey = GeneratedColumn<String>(
+    'manga_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _coverUrlMeta = const VerificationMeta(
+    'coverUrl',
+  );
+  @override
+  late final GeneratedColumn<String> coverUrl = GeneratedColumn<String>(
+    'cover_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    playlistId,
+    mangaKey,
+    sourceId,
+    url,
+    title,
+    coverUrl,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlist_item_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaylistItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('playlist_id')) {
+      context.handle(
+        _playlistIdMeta,
+        playlistId.isAcceptableOrUnknown(data['playlist_id']!, _playlistIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_playlistIdMeta);
+    }
+    if (data.containsKey('manga_key')) {
+      context.handle(
+        _mangaKeyMeta,
+        mangaKey.isAcceptableOrUnknown(data['manga_key']!, _mangaKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mangaKeyMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('cover_url')) {
+      context.handle(
+        _coverUrlMeta,
+        coverUrl.isAcceptableOrUnknown(data['cover_url']!, _coverUrlMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {playlistId, mangaKey};
+  @override
+  PlaylistItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaylistItemRow(
+      playlistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}playlist_id'],
+      )!,
+      mangaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manga_key'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      coverUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_url'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistItemRowsTable createAlias(String alias) {
+    return $PlaylistItemRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PlaylistItemRow extends DataClass implements Insertable<PlaylistItemRow> {
+  final int playlistId;
+  final String mangaKey;
+  final String sourceId;
+  final String url;
+  final String title;
+  final String? coverUrl;
+  final int position;
+  const PlaylistItemRow({
+    required this.playlistId,
+    required this.mangaKey,
+    required this.sourceId,
+    required this.url,
+    required this.title,
+    this.coverUrl,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['playlist_id'] = Variable<int>(playlistId);
+    map['manga_key'] = Variable<String>(mangaKey);
+    map['source_id'] = Variable<String>(sourceId);
+    map['url'] = Variable<String>(url);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || coverUrl != null) {
+      map['cover_url'] = Variable<String>(coverUrl);
+    }
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  PlaylistItemRowsCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistItemRowsCompanion(
+      playlistId: Value(playlistId),
+      mangaKey: Value(mangaKey),
+      sourceId: Value(sourceId),
+      url: Value(url),
+      title: Value(title),
+      coverUrl: coverUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverUrl),
+      position: Value(position),
+    );
+  }
+
+  factory PlaylistItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaylistItemRow(
+      playlistId: serializer.fromJson<int>(json['playlistId']),
+      mangaKey: serializer.fromJson<String>(json['mangaKey']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      url: serializer.fromJson<String>(json['url']),
+      title: serializer.fromJson<String>(json['title']),
+      coverUrl: serializer.fromJson<String?>(json['coverUrl']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'playlistId': serializer.toJson<int>(playlistId),
+      'mangaKey': serializer.toJson<String>(mangaKey),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'url': serializer.toJson<String>(url),
+      'title': serializer.toJson<String>(title),
+      'coverUrl': serializer.toJson<String?>(coverUrl),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  PlaylistItemRow copyWith({
+    int? playlistId,
+    String? mangaKey,
+    String? sourceId,
+    String? url,
+    String? title,
+    Value<String?> coverUrl = const Value.absent(),
+    int? position,
+  }) => PlaylistItemRow(
+    playlistId: playlistId ?? this.playlistId,
+    mangaKey: mangaKey ?? this.mangaKey,
+    sourceId: sourceId ?? this.sourceId,
+    url: url ?? this.url,
+    title: title ?? this.title,
+    coverUrl: coverUrl.present ? coverUrl.value : this.coverUrl,
+    position: position ?? this.position,
+  );
+  PlaylistItemRow copyWithCompanion(PlaylistItemRowsCompanion data) {
+    return PlaylistItemRow(
+      playlistId: data.playlistId.present
+          ? data.playlistId.value
+          : this.playlistId,
+      mangaKey: data.mangaKey.present ? data.mangaKey.value : this.mangaKey,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      url: data.url.present ? data.url.value : this.url,
+      title: data.title.present ? data.title.value : this.title,
+      coverUrl: data.coverUrl.present ? data.coverUrl.value : this.coverUrl,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistItemRow(')
+          ..write('playlistId: $playlistId, ')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('coverUrl: $coverUrl, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    playlistId,
+    mangaKey,
+    sourceId,
+    url,
+    title,
+    coverUrl,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaylistItemRow &&
+          other.playlistId == this.playlistId &&
+          other.mangaKey == this.mangaKey &&
+          other.sourceId == this.sourceId &&
+          other.url == this.url &&
+          other.title == this.title &&
+          other.coverUrl == this.coverUrl &&
+          other.position == this.position);
+}
+
+class PlaylistItemRowsCompanion extends UpdateCompanion<PlaylistItemRow> {
+  final Value<int> playlistId;
+  final Value<String> mangaKey;
+  final Value<String> sourceId;
+  final Value<String> url;
+  final Value<String> title;
+  final Value<String?> coverUrl;
+  final Value<int> position;
+  final Value<int> rowid;
+  const PlaylistItemRowsCompanion({
+    this.playlistId = const Value.absent(),
+    this.mangaKey = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.url = const Value.absent(),
+    this.title = const Value.absent(),
+    this.coverUrl = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlaylistItemRowsCompanion.insert({
+    required int playlistId,
+    required String mangaKey,
+    required String sourceId,
+    required String url,
+    required String title,
+    this.coverUrl = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : playlistId = Value(playlistId),
+       mangaKey = Value(mangaKey),
+       sourceId = Value(sourceId),
+       url = Value(url),
+       title = Value(title);
+  static Insertable<PlaylistItemRow> custom({
+    Expression<int>? playlistId,
+    Expression<String>? mangaKey,
+    Expression<String>? sourceId,
+    Expression<String>? url,
+    Expression<String>? title,
+    Expression<String>? coverUrl,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (playlistId != null) 'playlist_id': playlistId,
+      if (mangaKey != null) 'manga_key': mangaKey,
+      if (sourceId != null) 'source_id': sourceId,
+      if (url != null) 'url': url,
+      if (title != null) 'title': title,
+      if (coverUrl != null) 'cover_url': coverUrl,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlaylistItemRowsCompanion copyWith({
+    Value<int>? playlistId,
+    Value<String>? mangaKey,
+    Value<String>? sourceId,
+    Value<String>? url,
+    Value<String>? title,
+    Value<String?>? coverUrl,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return PlaylistItemRowsCompanion(
+      playlistId: playlistId ?? this.playlistId,
+      mangaKey: mangaKey ?? this.mangaKey,
+      sourceId: sourceId ?? this.sourceId,
+      url: url ?? this.url,
+      title: title ?? this.title,
+      coverUrl: coverUrl ?? this.coverUrl,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (playlistId.present) {
+      map['playlist_id'] = Variable<int>(playlistId.value);
+    }
+    if (mangaKey.present) {
+      map['manga_key'] = Variable<String>(mangaKey.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (coverUrl.present) {
+      map['cover_url'] = Variable<String>(coverUrl.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistItemRowsCompanion(')
+          ..write('playlistId: $playlistId, ')
+          ..write('mangaKey: $mangaKey, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('url: $url, ')
+          ..write('title: $title, ')
+          ..write('coverUrl: $coverUrl, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$AppDb extends GeneratedDatabase {
+  _$AppDb(QueryExecutor e) : super(e);
+  $AppDbManager get managers => $AppDbManager(this);
+  late final $MangaRowsTable mangaRows = $MangaRowsTable(this);
+  late final $ChapterRowsTable chapterRows = $ChapterRowsTable(this);
+  late final $HistoryRowsTable historyRows = $HistoryRowsTable(this);
+  late final $CategoryRowsTable categoryRows = $CategoryRowsTable(this);
+  late final $CategoryMangaRowsTable categoryMangaRows =
+      $CategoryMangaRowsTable(this);
+  late final $ReadingDayRowsTable readingDayRows = $ReadingDayRowsTable(this);
+  late final $PlaylistRowsTable playlistRows = $PlaylistRowsTable(this);
+  late final $PlaylistItemRowsTable playlistItemRows = $PlaylistItemRowsTable(
+    this,
+  );
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    mangaRows,
+    chapterRows,
+    historyRows,
+    categoryRows,
+    categoryMangaRows,
+    readingDayRows,
+    playlistRows,
+    playlistItemRows,
+  ];
+}
+
+typedef $$MangaRowsTableCreateCompanionBuilder = MangaRowsCompanion Function({
+  required String key,
+  required String sourceId,
+  required String url,
+  required String title,
+  Value<String?> coverUrl,
+  Value<bool> favourite,
+  Value<int> totalReadingSeconds,
+  Value<int> addedAt,
+  Value<bool> hidden,
+  Value<String> genres,
+  Value<double> personalRating,
+  Value<String> personalReview,
+  Value<int> lastKnownChapterAt,
+  Value<int> rowid,
+});
+typedef $$MangaRowsTableUpdateCompanionBuilder = MangaRowsCompanion Function({
+  Value<String> key,
+  Value<String> sourceId,
+  Value<String> url,
+  Value<String> title,
+  Value<String?> coverUrl,
+  Value<bool> favourite,
+  Value<int> totalReadingSeconds,
+  Value<int> addedAt,
+  Value<bool> hidden,
+  Value<String> genres,
+  Value<double> personalRating,
+  Value<String> personalReview,
+  Value<int> lastKnownChapterAt,
+  Value<int> rowid,
+});
+
+class $$MangaRowsTableFilterComposer
+    extends Composer<_$AppDb, $MangaRowsTable> {
+  $$MangaRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverUrl => $composableBuilder(
+    column: $table.coverUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get favourite => $composableBuilder(
+    column: $table.favourite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalReadingSeconds => $composableBuilder(
+    column: $table.totalReadingSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hidden => $composableBuilder(
+    column: $table.hidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get genres => $composableBuilder(
+    column: $table.genres,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get personalRating => $composableBuilder(
+    column: $table.personalRating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personalReview => $composableBuilder(
+    column: $table.personalReview,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastKnownChapterAt => $composableBuilder(
+    column: $table.lastKnownChapterAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MangaRowsTableOrderingComposer
+    extends Composer<_$AppDb, $MangaRowsTable> {
+  $$MangaRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coverUrl => $composableBuilder(
+    column: $table.coverUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get favourite => $composableBuilder(
+    column: $table.favourite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalReadingSeconds => $composableBuilder(
+    column: $table.totalReadingSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hidden => $composableBuilder(
+    column: $table.hidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get genres => $composableBuilder(
+    column: $table.genres,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get personalRating => $composableBuilder(
+    column: $table.personalRating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personalReview => $composableBuilder(
+    column: $table.personalReview,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastKnownChapterAt => $composableBuilder(
+    column: $table.lastKnownChapterAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MangaRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $MangaRowsTable> {
+  $$MangaRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get coverUrl =>
+      $composableBuilder(column: $table.coverUrl, builder: (column) => column);
+
+  GeneratedColumn<bool> get favourite =>
+      $composableBuilder(column: $table.favourite, builder: (column) => column);
+
+  GeneratedColumn<int> get totalReadingSeconds => $composableBuilder(
+    column: $table.totalReadingSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get hidden =>
+      $composableBuilder(column: $table.hidden, builder: (column) => column);
+
+  GeneratedColumn<String> get genres =>
+      $composableBuilder(column: $table.genres, builder: (column) => column);
+
+  GeneratedColumn<double> get personalRating => $composableBuilder(
+    column: $table.personalRating,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get personalReview => $composableBuilder(
+    column: $table.personalReview,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastKnownChapterAt => $composableBuilder(
+    column: $table.lastKnownChapterAt,
+    builder: (column) => column,
+  );
+}
+
+class $$MangaRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $MangaRowsTable,
+          MangaRow,
+          $$MangaRowsTableFilterComposer,
+          $$MangaRowsTableOrderingComposer,
+          $$MangaRowsTableAnnotationComposer,
+          $$MangaRowsTableCreateCompanionBuilder,
+          $$MangaRowsTableUpdateCompanionBuilder,
+          (MangaRow, BaseReferences<_$AppDb, $MangaRowsTable, MangaRow>),
+          MangaRow,
+          PrefetchHooks Function()
+        > {
+  $$MangaRowsTableTableManager(_$AppDb db, $MangaRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MangaRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MangaRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MangaRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> coverUrl = const Value.absent(),
+                Value<bool> favourite = const Value.absent(),
+                Value<int> totalReadingSeconds = const Value.absent(),
+                Value<int> addedAt = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<String> genres = const Value.absent(),
+                Value<double> personalRating = const Value.absent(),
+                Value<String> personalReview = const Value.absent(),
+                Value<int> lastKnownChapterAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MangaRowsCompanion(
+                key: key,
+                sourceId: sourceId,
+                url: url,
+                title: title,
+                coverUrl: coverUrl,
+                favourite: favourite,
+                totalReadingSeconds: totalReadingSeconds,
+                addedAt: addedAt,
+                hidden: hidden,
+                genres: genres,
+                personalRating: personalRating,
+                personalReview: personalReview,
+                lastKnownChapterAt: lastKnownChapterAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String sourceId,
+                required String url,
+                required String title,
+                Value<String?> coverUrl = const Value.absent(),
+                Value<bool> favourite = const Value.absent(),
+                Value<int> totalReadingSeconds = const Value.absent(),
+                Value<int> addedAt = const Value.absent(),
+                Value<bool> hidden = const Value.absent(),
+                Value<String> genres = const Value.absent(),
+                Value<double> personalRating = const Value.absent(),
+                Value<String> personalReview = const Value.absent(),
+                Value<int> lastKnownChapterAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MangaRowsCompanion.insert(
+                key: key,
+                sourceId: sourceId,
+                url: url,
+                title: title,
+                coverUrl: coverUrl,
+                favourite: favourite,
+                totalReadingSeconds: totalReadingSeconds,
+                addedAt: addedAt,
+                hidden: hidden,
+                genres: genres,
+                personalRating: personalRating,
+                personalReview: personalReview,
+                lastKnownChapterAt: lastKnownChapterAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: 
