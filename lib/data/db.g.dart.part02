@@ -1,0 +1,1453 @@
+(p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MangaRowsTable, MangaRow>(table),
+                  BaseReferences<_$AppDb, $MangaRowsTable, MangaRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MangaRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $MangaRowsTable,
+      MangaRow,
+      $$MangaRowsTableFilterComposer,
+      $$MangaRowsTableOrderingComposer,
+      $$MangaRowsTableAnnotationComposer,
+      $$MangaRowsTableCreateCompanionBuilder,
+      $$MangaRowsTableUpdateCompanionBuilder,
+      (MangaRow, BaseReferences<_$AppDb, $MangaRowsTable, MangaRow>),
+      MangaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ChapterRowsTableCreateCompanionBuilder =
+    ChapterRowsCompanion Function({
+      required String mangaKey,
+      required String url,
+      required String title,
+      Value<double> number,
+      Value<bool> read,
+      Value<int> lastPage,
+      Value<int> totalPages,
+      Value<String?> downloadPath,
+      Value<int> readAt,
+      Value<int> rowid,
+    });
+typedef $$ChapterRowsTableUpdateCompanionBuilder =
+    ChapterRowsCompanion Function({
+      Value<String> mangaKey,
+      Value<String> url,
+      Value<String> title,
+      Value<double> number,
+      Value<bool> read,
+      Value<int> lastPage,
+      Value<int> totalPages,
+      Value<String?> downloadPath,
+      Value<int> readAt,
+      Value<int> rowid,
+    });
+
+class $$ChapterRowsTableFilterComposer
+    extends Composer<_$AppDb, $ChapterRowsTable> {
+  $$ChapterRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get read => $composableBuilder(
+    column: $table.read,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPage => $composableBuilder(
+    column: $table.lastPage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalPages => $composableBuilder(
+    column: $table.totalPages,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get downloadPath => $composableBuilder(
+    column: $table.downloadPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ChapterRowsTableOrderingComposer
+    extends Composer<_$AppDb, $ChapterRowsTable> {
+  $$ChapterRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get read => $composableBuilder(
+    column: $table.read,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPage => $composableBuilder(
+    column: $table.lastPage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalPages => $composableBuilder(
+    column: $table.totalPages,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get downloadPath => $composableBuilder(
+    column: $table.downloadPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChapterRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $ChapterRowsTable> {
+  $$ChapterRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get mangaKey =>
+      $composableBuilder(column: $table.mangaKey, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<double> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<bool> get read =>
+      $composableBuilder(column: $table.read, builder: (column) => column);
+
+  GeneratedColumn<int> get lastPage =>
+      $composableBuilder(column: $table.lastPage, builder: (column) => column);
+
+  GeneratedColumn<int> get totalPages => $composableBuilder(
+    column: $table.totalPages,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get downloadPath => $composableBuilder(
+    column: $table.downloadPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get readAt =>
+      $composableBuilder(column: $table.readAt, builder: (column) => column);
+}
+
+class $$ChapterRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $ChapterRowsTable,
+          ChapterRow,
+          $$ChapterRowsTableFilterComposer,
+          $$ChapterRowsTableOrderingComposer,
+          $$ChapterRowsTableAnnotationComposer,
+          $$ChapterRowsTableCreateCompanionBuilder,
+          $$ChapterRowsTableUpdateCompanionBuilder,
+          (ChapterRow, BaseReferences<_$AppDb, $ChapterRowsTable, ChapterRow>),
+          ChapterRow,
+          PrefetchHooks Function()
+        > {
+  $$ChapterRowsTableTableManager(_$AppDb db, $ChapterRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChapterRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChapterRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChapterRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> mangaKey = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<double> number = const Value.absent(),
+                Value<bool> read = const Value.absent(),
+                Value<int> lastPage = const Value.absent(),
+                Value<int> totalPages = const Value.absent(),
+                Value<String?> downloadPath = const Value.absent(),
+                Value<int> readAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChapterRowsCompanion(
+                mangaKey: mangaKey,
+                url: url,
+                title: title,
+                number: number,
+                read: read,
+                lastPage: lastPage,
+                totalPages: totalPages,
+                downloadPath: downloadPath,
+                readAt: readAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String mangaKey,
+                required String url,
+                required String title,
+                Value<double> number = const Value.absent(),
+                Value<bool> read = const Value.absent(),
+                Value<int> lastPage = const Value.absent(),
+                Value<int> totalPages = const Value.absent(),
+                Value<String?> downloadPath = const Value.absent(),
+                Value<int> readAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ChapterRowsCompanion.insert(
+                mangaKey: mangaKey,
+                url: url,
+                title: title,
+                number: number,
+                read: read,
+                lastPage: lastPage,
+                totalPages: totalPages,
+                downloadPath: downloadPath,
+                readAt: readAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ChapterRowsTable, ChapterRow>(table),
+                  BaseReferences<_$AppDb, $ChapterRowsTable, ChapterRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ChapterRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $ChapterRowsTable,
+      ChapterRow,
+      $$ChapterRowsTableFilterComposer,
+      $$ChapterRowsTableOrderingComposer,
+      $$ChapterRowsTableAnnotationComposer,
+      $$ChapterRowsTableCreateCompanionBuilder,
+      $$ChapterRowsTableUpdateCompanionBuilder,
+      (ChapterRow, BaseReferences<_$AppDb, $ChapterRowsTable, ChapterRow>),
+      ChapterRow,
+      PrefetchHooks Function()
+    >;
+typedef $$HistoryRowsTableCreateCompanionBuilder =
+    HistoryRowsCompanion Function({
+      required String mangaKey,
+      required String chapterUrl,
+      Value<String> chapterTitle,
+      Value<double> chapterNumber,
+      Value<int> lastPage,
+      Value<int> totalPages,
+      required int lastReadAt,
+      Value<int> rowid,
+    });
+typedef $$HistoryRowsTableUpdateCompanionBuilder =
+    HistoryRowsCompanion Function({
+      Value<String> mangaKey,
+      Value<String> chapterUrl,
+      Value<String> chapterTitle,
+      Value<double> chapterNumber,
+      Value<int> lastPage,
+      Value<int> totalPages,
+      Value<int> lastReadAt,
+      Value<int> rowid,
+    });
+
+class $$HistoryRowsTableFilterComposer
+    extends Composer<_$AppDb, $HistoryRowsTable> {
+  $$HistoryRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapterUrl => $composableBuilder(
+    column: $table.chapterUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chapterTitle => $composableBuilder(
+    column: $table.chapterTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPage => $composableBuilder(
+    column: $table.lastPage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalPages => $composableBuilder(
+    column: $table.totalPages,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastReadAt => $composableBuilder(
+    column: $table.lastReadAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HistoryRowsTableOrderingComposer
+    extends Composer<_$AppDb, $HistoryRowsTable> {
+  $$HistoryRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapterUrl => $composableBuilder(
+    column: $table.chapterUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chapterTitle => $composableBuilder(
+    column: $table.chapterTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPage => $composableBuilder(
+    column: $table.lastPage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalPages => $composableBuilder(
+    column: $table.totalPages,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastReadAt => $composableBuilder(
+    column: $table.lastReadAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HistoryRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $HistoryRowsTable> {
+  $$HistoryRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get mangaKey =>
+      $composableBuilder(column: $table.mangaKey, builder: (column) => column);
+
+  GeneratedColumn<String> get chapterUrl => $composableBuilder(
+    column: $table.chapterUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chapterTitle => $composableBuilder(
+    column: $table.chapterTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get chapterNumber => $composableBuilder(
+    column: $table.chapterNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastPage =>
+      $composableBuilder(column: $table.lastPage, builder: (column) => column);
+
+  GeneratedColumn<int> get totalPages => $composableBuilder(
+    column: $table.totalPages,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastReadAt => $composableBuilder(
+    column: $table.lastReadAt,
+    builder: (column) => column,
+  );
+}
+
+class $$HistoryRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $HistoryRowsTable,
+          HistoryRow,
+          $$HistoryRowsTableFilterComposer,
+          $$HistoryRowsTableOrderingComposer,
+          $$HistoryRowsTableAnnotationComposer,
+          $$HistoryRowsTableCreateCompanionBuilder,
+          $$HistoryRowsTableUpdateCompanionBuilder,
+          (HistoryRow, BaseReferences<_$AppDb, $HistoryRowsTable, HistoryRow>),
+          HistoryRow,
+          PrefetchHooks Function()
+        > {
+  $$HistoryRowsTableTableManager(_$AppDb db, $HistoryRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HistoryRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HistoryRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HistoryRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> mangaKey = const Value.absent(),
+                Value<String> chapterUrl = const Value.absent(),
+                Value<String> chapterTitle = const Value.absent(),
+                Value<double> chapterNumber = const Value.absent(),
+                Value<int> lastPage = const Value.absent(),
+                Value<int> totalPages = const Value.absent(),
+                Value<int> lastReadAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HistoryRowsCompanion(
+                mangaKey: mangaKey,
+                chapterUrl: chapterUrl,
+                chapterTitle: chapterTitle,
+                chapterNumber: chapterNumber,
+                lastPage: lastPage,
+                totalPages: totalPages,
+                lastReadAt: lastReadAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String mangaKey,
+                required String chapterUrl,
+                Value<String> chapterTitle = const Value.absent(),
+                Value<double> chapterNumber = const Value.absent(),
+                Value<int> lastPage = const Value.absent(),
+                Value<int> totalPages = const Value.absent(),
+                required int lastReadAt,
+                Value<int> rowid = const Value.absent(),
+              }) => HistoryRowsCompanion.insert(
+                mangaKey: mangaKey,
+                chapterUrl: chapterUrl,
+                chapterTitle: chapterTitle,
+                chapterNumber: chapterNumber,
+                lastPage: lastPage,
+                totalPages: totalPages,
+                lastReadAt: lastReadAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HistoryRowsTable, HistoryRow>(table),
+                  BaseReferences<_$AppDb, $HistoryRowsTable, HistoryRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HistoryRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $HistoryRowsTable,
+      HistoryRow,
+      $$HistoryRowsTableFilterComposer,
+      $$HistoryRowsTableOrderingComposer,
+      $$HistoryRowsTableAnnotationComposer,
+      $$HistoryRowsTableCreateCompanionBuilder,
+      $$HistoryRowsTableUpdateCompanionBuilder,
+      (HistoryRow, BaseReferences<_$AppDb, $HistoryRowsTable, HistoryRow>),
+      HistoryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CategoryRowsTableCreateCompanionBuilder =
+    CategoryRowsCompanion Function({Value<int> id, required String name});
+typedef $$CategoryRowsTableUpdateCompanionBuilder =
+    CategoryRowsCompanion Function({Value<int> id, Value<String> name});
+
+class $$CategoryRowsTableFilterComposer
+    extends Composer<_$AppDb, $CategoryRowsTable> {
+  $$CategoryRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CategoryRowsTableOrderingComposer
+    extends Composer<_$AppDb, $CategoryRowsTable> {
+  $$CategoryRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoryRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $CategoryRowsTable> {
+  $$CategoryRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$CategoryRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $CategoryRowsTable,
+          CategoryRow,
+          $$CategoryRowsTableFilterComposer,
+          $$CategoryRowsTableOrderingComposer,
+          $$CategoryRowsTableAnnotationComposer,
+          $$CategoryRowsTableCreateCompanionBuilder,
+          $$CategoryRowsTableUpdateCompanionBuilder,
+          (
+            CategoryRow,
+            BaseReferences<_$AppDb, $CategoryRowsTable, CategoryRow>,
+          ),
+          CategoryRow,
+          PrefetchHooks Function()
+        > {
+  $$CategoryRowsTableTableManager(_$AppDb db, $CategoryRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoryRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoryRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoryRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+          }) => CategoryRowsCompanion(id: id, name: name),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String name,
+          }) => CategoryRowsCompanion.insert(id: id, name: name),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoryRowsTable, CategoryRow>(table),
+                  BaseReferences<_$AppDb, $CategoryRowsTable, CategoryRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CategoryRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $CategoryRowsTable,
+      CategoryRow,
+      $$CategoryRowsTableFilterComposer,
+      $$CategoryRowsTableOrderingComposer,
+      $$CategoryRowsTableAnnotationComposer,
+      $$CategoryRowsTableCreateCompanionBuilder,
+      $$CategoryRowsTableUpdateCompanionBuilder,
+      (CategoryRow, BaseReferences<_$AppDb, $CategoryRowsTable, CategoryRow>),
+      CategoryRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CategoryMangaRowsTableCreateCompanionBuilder =
+    CategoryMangaRowsCompanion Function({
+      required int categoryId,
+      required String mangaKey,
+      Value<int> rowid,
+    });
+typedef $$CategoryMangaRowsTableUpdateCompanionBuilder =
+    CategoryMangaRowsCompanion Function({
+      Value<int> categoryId,
+      Value<String> mangaKey,
+      Value<int> rowid,
+    });
+
+class $$CategoryMangaRowsTableFilterComposer
+    extends Composer<_$AppDb, $CategoryMangaRowsTable> {
+  $$CategoryMangaRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CategoryMangaRowsTableOrderingComposer
+    extends Composer<_$AppDb, $CategoryMangaRowsTable> {
+  $$CategoryMangaRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoryMangaRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $CategoryMangaRowsTable> {
+  $$CategoryMangaRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mangaKey =>
+      $composableBuilder(column: $table.mangaKey, builder: (column) => column);
+}
+
+class $$CategoryMangaRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $CategoryMangaRowsTable,
+          CategoryMangaRow,
+          $$CategoryMangaRowsTableFilterComposer,
+          $$CategoryMangaRowsTableOrderingComposer,
+          $$CategoryMangaRowsTableAnnotationComposer,
+          $$CategoryMangaRowsTableCreateCompanionBuilder,
+          $$CategoryMangaRowsTableUpdateCompanionBuilder,
+          (
+            CategoryMangaRow,
+            BaseReferences<_$AppDb, $CategoryMangaRowsTable, CategoryMangaRow>,
+          ),
+          CategoryMangaRow,
+          PrefetchHooks Function()
+        > {
+  $$CategoryMangaRowsTableTableManager(
+    _$AppDb db,
+    $CategoryMangaRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoryMangaRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoryMangaRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoryMangaRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> categoryId = const Value.absent(),
+                Value<String> mangaKey = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CategoryMangaRowsCompanion(
+                categoryId: categoryId,
+                mangaKey: mangaKey,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int categoryId,
+                required String mangaKey,
+                Value<int> rowid = const Value.absent(),
+              }) => CategoryMangaRowsCompanion.insert(
+                categoryId: categoryId,
+                mangaKey: mangaKey,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoryMangaRowsTable, CategoryMangaRow>(table),
+                  BaseReferences<
+                    _$AppDb,
+                    $CategoryMangaRowsTable,
+                    CategoryMangaRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CategoryMangaRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $CategoryMangaRowsTable,
+      CategoryMangaRow,
+      $$CategoryMangaRowsTableFilterComposer,
+      $$CategoryMangaRowsTableOrderingComposer,
+      $$CategoryMangaRowsTableAnnotationComposer,
+      $$CategoryMangaRowsTableCreateCompanionBuilder,
+      $$CategoryMangaRowsTableUpdateCompanionBuilder,
+      (
+        CategoryMangaRow,
+        BaseReferences<_$AppDb, $CategoryMangaRowsTable, CategoryMangaRow>,
+      ),
+      CategoryMangaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ReadingDayRowsTableCreateCompanionBuilder =
+    ReadingDayRowsCompanion Function({
+      required String day,
+      Value<int> seconds,
+      Value<int> chaptersRead,
+      Value<int> rowid,
+    });
+typedef $$ReadingDayRowsTableUpdateCompanionBuilder =
+    ReadingDayRowsCompanion Function({
+      Value<String> day,
+      Value<int> seconds,
+      Value<int> chaptersRead,
+      Value<int> rowid,
+    });
+
+class $$ReadingDayRowsTableFilterComposer
+    extends Composer<_$AppDb, $ReadingDayRowsTable> {
+  $$ReadingDayRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chaptersRead => $composableBuilder(
+    column: $table.chaptersRead,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReadingDayRowsTableOrderingComposer
+    extends Composer<_$AppDb, $ReadingDayRowsTable> {
+  $$ReadingDayRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seconds => $composableBuilder(
+    column: $table.seconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chaptersRead => $composableBuilder(
+    column: $table.chaptersRead,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReadingDayRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $ReadingDayRowsTable> {
+  $$ReadingDayRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get seconds =>
+      $composableBuilder(column: $table.seconds, builder: (column) => column);
+
+  GeneratedColumn<int> get chaptersRead => $composableBuilder(
+    column: $table.chaptersRead,
+    builder: (column) => column,
+  );
+}
+
+class $$ReadingDayRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $ReadingDayRowsTable,
+          ReadingDayRow,
+          $$ReadingDayRowsTableFilterComposer,
+          $$ReadingDayRowsTableOrderingComposer,
+          $$ReadingDayRowsTableAnnotationComposer,
+          $$ReadingDayRowsTableCreateCompanionBuilder,
+          $$ReadingDayRowsTableUpdateCompanionBuilder,
+          (
+            ReadingDayRow,
+            BaseReferences<_$AppDb, $ReadingDayRowsTable, ReadingDayRow>,
+          ),
+          ReadingDayRow,
+          PrefetchHooks Function()
+        > {
+  $$ReadingDayRowsTableTableManager(_$AppDb db, $ReadingDayRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReadingDayRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReadingDayRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReadingDayRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int> seconds = const Value.absent(),
+                Value<int> chaptersRead = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingDayRowsCompanion(
+                day: day,
+                seconds: seconds,
+                chaptersRead: chaptersRead,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                Value<int> seconds = const Value.absent(),
+                Value<int> chaptersRead = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReadingDayRowsCompanion.insert(
+                day: day,
+                seconds: seconds,
+                chaptersRead: chaptersRead,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReadingDayRowsTable, ReadingDayRow>(table),
+                  BaseReferences<_$AppDb, $ReadingDayRowsTable, ReadingDayRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReadingDayRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $ReadingDayRowsTable,
+      ReadingDayRow,
+      $$ReadingDayRowsTableFilterComposer,
+      $$ReadingDayRowsTableOrderingComposer,
+      $$ReadingDayRowsTableAnnotationComposer,
+      $$ReadingDayRowsTableCreateCompanionBuilder,
+      $$ReadingDayRowsTableUpdateCompanionBuilder,
+      (
+        ReadingDayRow,
+        BaseReferences<_$AppDb, $ReadingDayRowsTable, ReadingDayRow>,
+      ),
+      ReadingDayRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PlaylistRowsTableCreateCompanionBuilder =
+    PlaylistRowsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<int> createdAt,
+    });
+typedef $$PlaylistRowsTableUpdateCompanionBuilder =
+    PlaylistRowsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> createdAt,
+    });
+
+class $$PlaylistRowsTableFilterComposer
+    extends Composer<_$AppDb, $PlaylistRowsTable> {
+  $$PlaylistRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaylistRowsTableOrderingComposer
+    extends Composer<_$AppDb, $PlaylistRowsTable> {
+  $$PlaylistRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaylistRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $PlaylistRowsTable> {
+  $$PlaylistRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PlaylistRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $PlaylistRowsTable,
+          PlaylistRow,
+          $$PlaylistRowsTableFilterComposer,
+          $$PlaylistRowsTableOrderingComposer,
+          $$PlaylistRowsTableAnnotationComposer,
+          $$PlaylistRowsTableCreateCompanionBuilder,
+          $$PlaylistRowsTableUpdateCompanionBuilder,
+          (
+            PlaylistRow,
+            BaseReferences<_$AppDb, $PlaylistRowsTable, PlaylistRow>,
+          ),
+          PlaylistRow,
+          PrefetchHooks Function()
+        > {
+  $$PlaylistRowsTableTableManager(_$AppDb db, $PlaylistRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> createdAt = const Value.absent(),
+          }) => PlaylistRowsCompanion(id: id, name: name, createdAt: createdAt),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<int> createdAt = const Value.absent(),
+              }) => PlaylistRowsCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlaylistRowsTable, PlaylistRow>(table),
+                  BaseReferences<_$AppDb, $PlaylistRowsTable, PlaylistRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaylistRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $PlaylistRowsTable,
+      PlaylistRow,
+      $$PlaylistRowsTableFilterComposer,
+      $$PlaylistRowsTableOrderingComposer,
+      $$PlaylistRowsTableAnnotationComposer,
+      $$PlaylistRowsTableCreateCompanionBuilder,
+      $$PlaylistRowsTableUpdateCompanionBuilder,
+      (PlaylistRow, BaseReferences<_$AppDb, $PlaylistRowsTable, PlaylistRow>),
+      PlaylistRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PlaylistItemRowsTableCreateCompanionBuilder =
+    PlaylistItemRowsCompanion Function({
+      required int playlistId,
+      required String mangaKey,
+      required String sourceId,
+      required String url,
+      required String title,
+      Value<String?> coverUrl,
+      Value<int> position,
+      Value<int> rowid,
+    });
+typedef $$PlaylistItemRowsTableUpdateCompanionBuilder =
+    PlaylistItemRowsCompanion Function({
+      Value<int> playlistId,
+      Value<String> mangaKey,
+      Value<String> sourceId,
+      Value<String> url,
+      Value<String> title,
+      Value<String?> coverUrl,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+class $$PlaylistItemRowsTableFilterComposer
+    extends Composer<_$AppDb, $PlaylistItemRowsTable> {
+  $$PlaylistItemRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get playlistId => $composableBuilder(
+    column: $table.playlistId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverUrl => $composableBuilder(
+    column: $table.coverUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaylistItemRowsTableOrderingComposer
+    extends Composer<_$AppDb, $PlaylistItemRowsTable> {
+  $$PlaylistItemRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get playlistId => $composableBuilder(
+    column: $table.playlistId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mangaKey => $composableBuilder(
+    column: $table.mangaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coverUrl => $composableBuilder(
+    column: $table.coverUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaylistItemRowsTableAnnotationComposer
+    extends Composer<_$AppDb, $PlaylistItemRowsTable> {
+  $$PlaylistItemRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get playlistId => $composableBuilder(
+    column: $table.playlistId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mangaKey =>
+      $composableBuilder(column: $table.mangaKey, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get coverUrl =>
+      $composableBuilder(column: $table.coverUrl, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+}
+
+class $$PlaylistItemRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDb,
+          $PlaylistItemRowsTable,
+          PlaylistItemRow,
+          $$PlaylistItemRowsTableFilterComposer,
+          $$PlaylistItemRowsTableOrderingComposer,
+          $$PlaylistItemRowsTableAnnotationComposer,
+          $$PlaylistItemRowsTableCreateCompanionBuilder,
+          $$PlaylistItemRowsTableUpdateCompanionBuilder,
+          (
+            PlaylistItemRow,
+            BaseReferences<_$AppDb, $PlaylistItemRowsTable, PlaylistItemRow>,
+          ),
+          PlaylistItemRow,
+          PrefetchHooks Function()
+        > {
+  $$PlaylistItemRowsTableTableManager(_$AppDb db, $PlaylistItemRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistItemRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistItemRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistItemRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> playlistId = const Value.absent(),
+                Value<String> mangaKey = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> coverUrl = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaylistItemRowsCompanion(
+                playlistId: playlistId,
+                mangaKey: mangaKey,
+                sourceId: sourceId,
+                url: url,
+                title: title,
+                coverUrl: coverUrl,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int playlistId,
+                required String mangaKey,
+                required String sourceId,
+                required String url,
+                required String title,
+                Value<String?> coverUrl = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaylistItemRowsCompanion.insert(
+                playlistId: playlistId,
+                mangaKey: mangaKey,
+                sourceId: sourceId,
+                url: url,
+                title: title,
+                coverUrl: coverUrl,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlaylistItemRowsTable, PlaylistItemRow>(table),
+                  BaseReferences<
+                    _$AppDb,
+                    $PlaylistItemRowsTable,
+                    PlaylistItemRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaylistItemRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDb,
+      $PlaylistItemRowsTable,
+      PlaylistItemRow,
+      $$PlaylistItemRowsTableFilterComposer,
+      $$PlaylistItemRowsTableOrderingComposer,
+      $$PlaylistItemRowsTableAnnotationComposer,
+      $$PlaylistItemRowsTableCreateCompanionBuilder,
+      $$PlaylistItemRowsTableUpdateCompanionBuilder,
+      (
+        PlaylistItemRow,
+        BaseReferences<_$AppDb, $PlaylistItemRowsTable, PlaylistItemRow>,
+      ),
+      PlaylistItemRow,
+      PrefetchHooks Function()
+    >;
+
+class $AppDbManager {
+  final _$AppDb _db;
+  $AppDbManager(this._db);
+  $$MangaRowsTableTableManager get mangaRows =>
+      $$MangaRowsTableTableManager(_db, _db.mangaRows);
+  $$ChapterRowsTableTableManager get chapterRows =>
+      $$ChapterRowsTableTableManager(_db, _db.chapterRows);
+  $$HistoryRowsTableTableManager get historyRows =>
+      $$HistoryRowsTableTableManager(_db, _db.historyRows);
+  $$CategoryRowsTableTableManager get categoryRows =>
+      $$CategoryRowsTableTableManager(_db, _db.categoryRows);
+  $$CategoryMangaRowsTableTableManager get categoryMangaRows =>
+      $$CategoryMangaRowsTableTableManager(_db, _db.categoryMangaRows);
+  $$ReadingDayRowsTableTableManager get readingDayRows =>
+      $$ReadingDayRowsTableTableManager(_db, _db.readingDayRows);
+  $$PlaylistRowsTableTableManager get playlistRows =>
+      $$PlaylistRowsTableTableManager(_db, _db.playlistRows);
+  $$PlaylistItemRowsTableTableManager get playlistItemRows =>
+      $$PlaylistItemRowsTableTableManager(_db, _db.playlistItemRows);
+}
