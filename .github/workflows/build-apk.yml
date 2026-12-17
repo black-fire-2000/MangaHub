@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: bash tool/decode_binaries.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
