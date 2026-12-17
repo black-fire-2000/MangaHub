@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "app": "mangahub-sources",
-  "version": 2,
+  "version": 3,
   "updatedAt": "2026-12-17",
   "note": "ملف مصادر مانجا هاب الرسمي: التطبيق يحدّث مصادره منه تلقائيًا من GitHub. عدّل أماكن السحب هنا وارفع version عند كل تغيير.",
   "sources": [
@@ -260,6 +260,64 @@
       "version": 1,
       "selectors": {
         "pageImage": "img[src*='image-']"
+      }
+    },
+    {
+      "id": "daoscans",
+      "name": "داو سكانز",
+      "baseUrl": "https://daoscans.com",
+      "engine": "generic",
+      "icon": "https://daoscans.com/favicon.svg",
+      "latestPath": "/manga",
+      "searchTemplate": "/manga?q={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "selectors": {
+        "chapterLink": "a[href*='/chapter/']",
+        "pageUrlPattern": "(/api/chapter-pages/[0-9a-f-]+\\?part=\\d+)"
+      }
+    },
+    {
+      "id": "arabicmanga",
+      "name": "مانجا عربية",
+      "baseUrl": "https://arabicmangaa.com",
+      "engine": "api",
+      "icon": "https://arabicmangaa.com/icons/android-192.png",
+      "latestPath": "/catalog",
+      "searchTemplate": "/catalog?q={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "api": {
+        "type": "seriesRest",
+        "listPath": "/api/series?published=1&sort=latest&offset={offset}",
+        "searchPath": "/api/series?published=1&q={q}",
+        "detailPath": "/api/series/{slug}?chapterPage={page}",
+        "pagesPath": "/api/chapters/{id}/pages",
+        "pageImagePath": "/api/chapters/{id}/pages/{position}",
+        "coverPath": "/api/covers/{id}?w=480"
+      }
+    },
+    {
+      "id": "madox",
+      "name": "مادوكس",
+      "baseUrl": "https://madoxmanga.com",
+      "engine": "api",
+      "icon": "https://madoxmanga.com/icon-192.png?v=2",
+      "latestPath": "/manga",
+      "searchTemplate": "/manga?q={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "api": {
+        "type": "seoLogin",
+        "pageCandidates": [
+          "{base}/api/works/{wid}/chapters/{n}/pages",
+          "{base}/api/works/{wid}/chapter/{n}",
+          "{base}/api/browse/w/{wid}/chapter/{n}",
+          "{base}/api/chapters/{wid}-{n}/pages"
+        ]
       }
     }
   ]

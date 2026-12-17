@@ -1339,7 +1339,7 @@ class MoreSettingsPage extends ConsumerWidget {
                     builder: (_) => const AdminPanelScreen())),
             child: settingRow(
               title: s.ar ? 'حول' : 'About',
-              subtitle: '${s.version}: 1.3.3',
+              subtitle: '${s.version}: 1.3.4',
             ),
           ),
         ]);

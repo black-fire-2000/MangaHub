@@ -628,7 +628,25 @@ class HtmlSource implements MangaSource {
       urls.add(abs);
     }
 
-    // 0) محدد صور مخصص من تعريف المصدر.
+    // 0) نمط روابط صور في نص الصفحة من تعريف المصدر
+    // (selectors.pageUrlPattern): مواقع Next.js تعرض الصور عبر
+    // روابط API مضمّنة في RSC لا كوسوم img (مثل DAO Scans:
+    // /api/chapter-pages/{id}?part=N). الترتيب = ترتيب الظهور.
+    final pattern = config.selectors['pageUrlPattern'];
+    if (pattern != null && pattern.isNotEmpty) {
+      try {
+        // روابط <link rel=preload> تسبق جسم القارئ وتخلّ بالترتيب.
+        final stripped =
+            body.replaceAll(RegExp(r'<link[^>]*rel="preload"[^>]*>'), '');
+        for (final m in RegExp(pattern).allMatches(stripped)) {
+          add((m.group(1) ?? m.group(0) ?? '').replaceAll(r'\/', '/'));
+        }
+      } catch (_) {
+        // نمط فاسد في JSON مستورد: أكمل بالطرق التالية.
+      }
+      if (urls.isNotEmpty) return urls;
+    }
+    // 0ب) محدد صور مخصص من تعريف المصدر.
     final pageSel = config.selectors['pageImage'];
     if (pageSel != null && pageSel.isNotEmpty) {
       try {

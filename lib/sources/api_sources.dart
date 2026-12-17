@@ -8,7 +8,11 @@ import 'source.dart';
 
 /// محرك API عام: البروتوكول ونقاط النهاية تأتي من تعريف المصدر
 /// الذي أضافه المستخدم (api في JSON)، لا من الكود.
-/// البروتوكولات المدعومة: appswat | trpc | publicSeries.
+/// البروتوكولات المدعومة: appswat | trpc | publicSeries | seriesRest.
+/// seriesRest بروتوكول REST عام تُعرَّف نقاط نهايته في JSON المصدر:
+/// listPath/searchPath/detailPath/pagesPath/pageImagePath بقوالب
+/// {q} {slug} {id} {page} {offset} {position}، وحقول العمل
+/// slug/title/description/genre/status وchapterList{items,pages}.
 class ApiSource implements MangaSource {
   @override
   final SourceConfig config;
@@ -67,6 +71,53 @@ class ApiSource implements MangaSource {
   bool get _isSwat => _protocol == 'appswat';
   bool get _isMangaTime => _protocol == 'trpc';
   bool get _isProComic => _protocol == 'publicSeries';
+  bool get _isSeriesRest => _protocol == 'seriesRest';
+  bool get _isSeoLogin => _protocol == 'seoLogin';
+
+  // ── seriesRest (REST عام من JSON) ──
+  String _tpl(String key, String fallback, Map<String, String> vars) {
+    var path = _apiStr(key, fallback);
+    vars.forEach((k, v) => path = path.replaceAll('{$k}', v));
+    return path.startsWith('http') ? path : '${config.baseUrl}$path';
+  }
+
+  MangaItem _restItem(Map<String, dynamic> j) {
+    final slug = (j['slug'] ?? j['id'] ?? '').toString();
+    final genres = (j['genre'] ?? j['genres'] ?? '')
+        .toString()
+        .split(',')
+        .map((g) => g.trim())
+        .where((g) => g.isNotEmpty)
+        .toList();
+    final coverPath = _apiStr('coverPath', '');
+    return MangaItem(
+      sourceId: config.id,
+      url: '${config.baseUrl}${config.mangaPrefix}$slug',
+      title: (j['title'] ?? slug).toString(),
+      coverUrl: coverPath.isEmpty
+          ? (j['coverUrl'] ?? j['cover'])?.toString()
+          : _tpl('coverPath', '', {
+              'id': (j['id'] ?? '').toString(),
+              'slug': slug,
+            }),
+      status: j['status']?.toString(),
+      description: j['description']?.toString(),
+      genres: genres,
+      latestChapter: j['latest_number'] != null
+          ? 'فصل ${j['latest_number']}'
+          : null,
+      adult: looksAdult(genres.join(' ')),
+    );
+  }
+
+  Future<List<MangaItem>> _restList(String url) async {
+    final data = await _getJson(url);
+    final list = _maps(data is Map ? (data['data'] ?? data['items']) : data);
+    return list
+        .map(_restItem)
+        .where((i) => i.title.isNotEmpty)
+        .toList();
+  }
 
   // ── Swat (appswat.com/v2/api/v2) ──
   MangaItem _swatItem(Map<String, dynamic> j) {
@@ -137,6 +188,18 @@ class ApiSource implements MangaSource {
           .where((i) => i.title.isNotEmpty)
           .toList();
     }
+    if (_isSeoLogin) {
+      return HtmlSource(
+              config.copyWith(engine: SourceEngineType.generic), dio,
+              cookie: cookie)
+          .latest(page: page);
+    }
+    if (_isSeriesRest) {
+      return _restList(_tpl('listPath', '/api/series?published=1', {
+        'page': '$page',
+        'offset': '${(page - 1) * 20}',
+      }));
+    }
     if (_isProComic) {
       final data = await _getJson(
           '${config.baseUrl}/api/public/series/search?status=approved&limit=18&page=$page&sort=latest');
@@ -184,6 +247,18 @@ class ApiSource implements MangaSource {
           list.where((i) => i.title.toLowerCase().contains(q)).toList();
       if (filtered.isNotEmpty) list = filtered;
       return list;
+    }
+    if (_isSeoLogin) {
+      final all = await HtmlSource(
+              config.copyWith(engine: SourceEngineType.generic), dio,
+              cookie: cookie)
+          .latest();
+      final q = query.toLowerCase();
+      return all.where((i) => i.title.toLowerCase().contains(q)).toList();
+    }
+    if (_isSeriesRest) {
+      return _restList(_tpl('searchPath', '/api/series?published=1&q={q}',
+          {'q': Uri.encodeQueryComponent(query)}));
     }
     if (_isProComic) {
       final data = await _getJson(
@@ -264,6 +339,97 @@ class ApiSource implements MangaSource {
               description: detailed.description, adult: detailed.adult),
           chapters);
     }
+    if (_isSeoLogin) {
+      // طبقة SEO عامة (عنوان/قصة/غلاف/عدد فصول/معرّف داخلي) بينما
+      // القراءة خلف تسجيل دخول المستخدم نفسه وحصته اليومية.
+      final html = HtmlSource(
+          config.copyWith(engine: SourceEngineType.generic), dio,
+          cookie: cookie);
+      final base = await html.details(item);
+      if (base.chapters.isNotEmpty) return base;
+      String body = '';
+      try {
+        final res = await dio.get<String>(item.url,
+            options: Options(
+                headers: _headers, responseType: ResponseType.plain));
+        body = res.data ?? '';
+      } catch (_) {}
+      final wid =
+          RegExp(r'#/browse/w/(\d+)').firstMatch(body)?.group(1) ?? '';
+      final count = int.tryParse(
+              RegExp(r'(\d+)\s*فصل').firstMatch(body)?.group(1) ?? '') ??
+          0;
+      if (wid.isEmpty || count <= 0) return base;
+      return MangaDetails(base.item, [
+        for (var n = count; n >= 1; n--)
+          ChapterItem(
+            url: '${item.url}?wid=$wid&n=$n',
+            title: 'فصل $n',
+            number: n.toDouble(),
+          ),
+      ], related: base.related);
+    }
+    if (_isSeriesRest) {
+      final slug = Uri.decodeComponent(Uri.parse(item.url).pathSegments.last);
+      Future<Map<String, dynamic>> fetchPage(int page) async {
+        final data = await _getJson(_tpl(
+            'detailPath', '/api/series/{slug}?chapterPage={page}',
+            {'slug': Uri.encodeComponent(slug), 'page': '$page'}));
+        if (data is! Map) {
+          throw SourceFailure(config.id, 'bad series response');
+        }
+        return Map<String, dynamic>.from(data);
+      }
+
+      final first = await fetchPage(1);
+      final detailed = _restItem(first);
+      final chapterList = first['chapterList'] is Map
+          ? Map<String, dynamic>.from(first['chapterList'] as Map)
+          : const <String, dynamic>{};
+      final totalPages = (chapterList['pages'] as num?)?.toInt() ?? 1;
+      final rawChapters = <Map<String, dynamic>>[
+        ..._maps(chapterList['items'] ?? first['chapters']),
+      ];
+      // كل صفحات قائمة الفصول (50 في الصفحة) بدفعات متوازية.
+      for (var start = 2; start <= totalPages && start <= 400; start += 4) {
+        final batch = await Future.wait([
+          for (var p = start; p < start + 4 && p <= totalPages; p++)
+            fetchPage(p),
+        ]);
+        for (final data in batch) {
+          final cl = data['chapterList'] is Map
+              ? Map<String, dynamic>.from(data['chapterList'] as Map)
+              : const <String, dynamic>{};
+          rawChapters.addAll(_maps(cl['items'] ?? data['chapters']));
+        }
+      }
+      final seen = <String>{};
+      final chapters = <ChapterItem>[];
+      for (final c in rawChapters) {
+        final cid = (c['id'] ?? '').toString();
+        if (cid.isEmpty || !seen.add(cid)) continue;
+        final number = (c['number'] as num?)?.toDouble() ?? 0;
+        final title = (c['title'] ?? '').toString().trim();
+        chapters.add(ChapterItem(
+          url: '${config.baseUrl}${config.mangaPrefix}$slug'
+              '/chapter-$number?cid=${Uri.encodeQueryComponent(cid)}',
+          title: title.isNotEmpty
+              ? title
+              : 'فصل ${number.toStringAsFixed(number % 1 == 0 ? 0 : 1)}',
+          number: number,
+        ));
+      }
+      chapters.sort((a, b) => b.number.compareTo(a.number));
+      return MangaDetails(
+          item.copyWith(
+              title: detailed.title,
+              coverUrl: detailed.coverUrl,
+              description: detailed.description,
+              status: detailed.status,
+              genres: detailed.genres,
+              adult: detailed.adult),
+          chapters);
+    }
     if (_isProComic) {
       // صفحة العمل SSR فيها روابط الفصول العربية.
       final html = HtmlSource(
@@ -305,6 +471,73 @@ class ApiSource implements MangaSource {
       }).where((u) => u.isNotEmpty).toList();
       if (urls.isEmpty) throw SourceFailure(config.id, 'no pages');
       return urls;
+    }
+    if (_isSeoLogin) {
+      // لا قراءة دون جلسة المستخدم: نطلب تسجيل الدخول داخل التطبيق
+      // (شارة تحقق) بدل ادعاء صفحات غير موجودة.
+      if (cookie == null || cookie!.isEmpty) {
+        throw SourceFailure(config.id, 'login required', captcha: true);
+      }
+      final q = Uri.parse(chapter.url).queryParameters;
+      final wid = q['wid'] ?? '';
+      final n = q['n'] ?? '${chapter.number.toInt()}';
+      // نقاط نهاية مرشحة من JSON المصدر، تُجرَّب بجلسة المستخدم فقط
+      // ويُستخرج منها أي روابط صور بعمق.
+      final candidates = (config.api['pageCandidates'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList();
+      for (final tpl in candidates) {
+        try {
+          final url = tpl
+              .replaceAll('{wid}', wid)
+              .replaceAll('{n}', n)
+              .replaceAll('{base}', config.baseUrl);
+          final data = await _getJson(url);
+          final urls = <String>[];
+          void walk(dynamic v) {
+            if (v is String) {
+              if (RegExp(r'^https?://.+\.(jpg|jpeg|png|webp)(\?.*)?$',
+                      caseSensitive: false)
+                  .hasMatch(v)) {
+                if (!urls.contains(v)) urls.add(v);
+              }
+            } else if (v is List) {
+              v.forEach(walk);
+            } else if (v is Map) {
+              v.values.forEach(walk);
+            }
+          }
+
+          walk(data);
+          if (urls.length >= 2) return urls;
+        } catch (_) {
+          // مرشح فاشل: جرّب التالي.
+        }
+      }
+      throw SourceFailure(config.id, 'login session pages unavailable',
+          captcha: true);
+    }
+    if (_isSeriesRest) {
+      final cid = Uri.parse(chapter.url).queryParameters['cid'] ?? '';
+      if (cid.isEmpty) {
+        throw SourceFailure(config.id, 'chapter id missing');
+      }
+      final data = await _getJson(_tpl(
+          'pagesPath', '/api/chapters/{id}/pages',
+          {'id': Uri.encodeComponent(cid)}));
+      final positions = _maps(data)
+          .map((p) => (p['position'] as num?)?.toInt())
+          .whereType<int>()
+          .toList()
+        ..sort();
+      if (positions.isEmpty) throw SourceFailure(config.id, 'no pages');
+      return [
+        for (final pos in positions)
+          _tpl('pageImagePath', '/api/chapters/{id}/pages/{position}', {
+            'id': Uri.encodeComponent(cid),
+            'position': '$pos',
+          }),
+      ];
     }
     if (_isProComic) {
       // القراءة الكاملة خلف Turnstile بعد 3 صفحات — نعرض شارة تحقق
