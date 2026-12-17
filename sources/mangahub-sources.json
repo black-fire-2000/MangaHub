@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "app": "mangahub-sources",
-  "version": 1,
+  "version": 2,
   "updatedAt": "2026-12-17",
   "note": "ملف مصادر مانجا هاب الرسمي: التطبيق يحدّث مصادره منه تلقائيًا من GitHub. عدّل أماكن السحب هنا وارفع version عند كل تغيير.",
   "sources": [
@@ -229,6 +229,37 @@
         "link": "a[href]",
         "chapterLink": ".wp-manga-chapter a",
         "pageImage": ".reading-content img, .page-break img"
+      }
+    },
+    {
+      "id": "asscans",
+      "name": "أساسن سكانز",
+      "baseUrl": "https://as-scans.net",
+      "engine": "generic",
+      "icon": "https://as-scans.net/icon.png",
+      "latestPath": "/comics",
+      "searchTemplate": "/comics?search={q}",
+      "mangaPrefix": "/comics/",
+      "enabled": true,
+      "version": 1,
+      "selectors": {
+        "chapterLink": "a[href*='/reader/']",
+        "pageImage": "img[src*='/uploads/comics/chapters/']"
+      }
+    },
+    {
+      "id": "manhwalek",
+      "name": "مانهوا ليك",
+      "baseUrl": "https://manhwalek.com",
+      "engine": "generic",
+      "icon": "https://manhwalek.com/assets/favicon.png",
+      "latestPath": "/manga",
+      "searchTemplate": "/manga?search={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "selectors": {
+        "pageImage": "img[src*='image-']"
       }
     }
   ]
