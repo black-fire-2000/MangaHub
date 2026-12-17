@@ -1,14 +1,14 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/models.dart';
+import '../data/app_lock.dart' show sha256Hex;
 import '../core/settings.dart';
-import '../data/cloud.dart';
+import '../sources/github_sources.dart';
 import '../data/db.dart';
 import '../data/import_other.dart';
 import '../data/services.dart';
@@ -23,8 +23,7 @@ import 'widgets.dart';
 const _healthCooldownMs = 6 * 60 * 60 * 1000; // كل 6 ساعات كحد أقصى
 
 /// فحص مصادر المستخدم عند الفتح (واي فاي + تهدئة 6 ساعات) أو يدويًا.
-/// عند تدهور مصدر: تنبيه داخل التطبيق + إشعار + بلاغ لقاعدة البيانات،
-/// أو حفظ البلاغ محليًا للإرسال عند توفر الربط.
+/// عند تدهور مصدر: تنبيه داخل التطبيق + إشعار محلي + بلاغ محفوظ محليًا.
 /// يرجع أسماء المصادر المتدهورة.
 Future<List<String>> runSourceHealthCheck(WidgetRef ref,
     {bool force = false}) async {
@@ -43,7 +42,7 @@ Future<List<String>> runSourceHealthCheck(WidgetRef ref,
       ref.read(settingsProvider).sourceHealth);
   final degraded = <String>[];
 
-  for (final config in sources) {
+  Future<void> checkOne(SourceConfig config) async {
     String health;
     try {
       final items = await engine
@@ -61,12 +60,15 @@ Future<List<String>> runSourceHealthCheck(WidgetRef ref,
     final was = (before[config.id] ?? '').split('|').first;
     if (health != 'ok' && was != health) {
       degraded.add(config.name);
-      await _reportOrQueue(ref, config,
+      await reportSourceLocally(ref, config,
           'فحص صحة تلقائي: $health (أماكن السحب لا ترجع نتائج أو الرابط تغيّر)');
     }
   }
-  // إرسال البلاغات المحفوظة محليًا إن توفر الربط الآن.
-  await _flushQueuedReports(ref);
+
+  // توازٍ محدود: 18 مصدرًا بالتتابع قد يستغرق دقائق عند التعثر.
+  for (var i = 0; i < sources.length; i += 4) {
+    await Future.wait(sources.skip(i).take(4).map(checkOne));
+  }
 
   if (degraded.isNotEmpty) {
     final ar = ref.read(settingsProvider).arabic;
@@ -80,13 +82,10 @@ Future<List<String>> runSourceHealthCheck(WidgetRef ref,
   return degraded;
 }
 
-Future<void> _reportOrQueue(
+/// بلاغ مصدر متدهور يُحفظ محليًا فقط (لا خادم): يظهر في لوحة
+/// التحكم ليُصلح أماكن السحب ثم يحدّث ملف المصادر في GitHub.
+Future<void> reportSourceLocally(
     WidgetRef ref, SourceConfig config, String note) async {
-  final cloud = ref.read(cloudConfigProvider);
-  if (cloud.hasSupabase &&
-      await CloudService.reportBrokenSource(cloud, config, note)) {
-    return;
-  }
   final prefs = await SharedPreferences.getInstance();
   final queue = prefs.getStringList('pendingSourceReports') ?? [];
   queue.add(jsonEncode({
@@ -95,28 +94,6 @@ Future<void> _reportOrQueue(
     'at': DateTime.now().millisecondsSinceEpoch,
   }));
   await prefs.setStringList('pendingSourceReports', queue);
-}
-
-Future<void> _flushQueuedReports(WidgetRef ref) async {
-  final cloud = ref.read(cloudConfigProvider);
-  if (!cloud.hasSupabase) return;
-  final prefs = await SharedPreferences.getInstance();
-  final queue = prefs.getStringList('pendingSourceReports') ?? [];
-  if (queue.isEmpty) return;
-  final remaining = <String>[];
-  for (final raw in queue) {
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final config = SourceConfig.fromJson(
-          Map<String, dynamic>.from(decoded['source'] as Map));
-      final ok = await CloudService.reportBrokenSource(
-          cloud, config, decoded['note']?.toString() ?? '');
-      if (!ok) remaining.add(raw);
-    } catch (_) {
-      // بلاغ تالف محليًا: يُحذف بدل إعاقة البقية.
-    }
-  }
-  await prefs.setStringList('pendingSourceReports', remaining);
 }
 
 // ───────────────────── 2) نقل التقدم بين مصدرين ─────────────────────
@@ -269,7 +246,14 @@ Future<void> _applyTransfer(WidgetRef ref, MangaItem from, MangaItem to,
     title: to.title,
     coverUrl: to.coverUrl,
     favourite: oldRow?.favourite ?? true,
+    hidden: oldRow?.hidden ?? false,
+    genres: to.genres,
   );
+  if (oldRow != null &&
+      (oldRow.personalRating > 0 || oldRow.personalReview.isNotEmpty)) {
+    await db.setPersonalRating(
+        to.key, oldRow.personalRating, oldRow.personalReview);
+  }
   // الفئات تنتقل كما هي.
   final links = await (db.select(db.categoryMangaRows)
         ..where((t) => t.mangaKey.equals(from.key)))
@@ -304,9 +288,10 @@ Future<void> _applyTransfer(WidgetRef ref, MangaItem from, MangaItem to,
         lastPage: oldHistory.lastPage,
         totalPages: oldHistory.totalPages,
       );
-      // الفصول الأقدم تُعلَّم مقروءة.
+      // الفصول الأقدم تُعلَّم مقروءة مع الحفاظ على تنزيلاتها.
       for (final ch in details.chapters) {
         if (ch.number < match.number) {
+          final existing = await db.chapterRow(to.key, ch.url);
           await db.into(db.chapterRows).insertOnConflictUpdate(
                 ChapterRowsCompanion.insert(
                   mangaKey: to.key,
@@ -314,14 +299,19 @@ Future<void> _applyTransfer(WidgetRef ref, MangaItem from, MangaItem to,
                   title: ch.title,
                   number: Value(ch.number),
                   read: const Value(true),
+                  lastPage: Value(existing?.lastPage ?? 0),
+                  totalPages: Value(existing?.totalPages ?? 0),
+                  downloadPath: Value(existing?.downloadPath),
+                  readAt: Value(existing?.readAt ?? 0),
                 ),
               );
         }
       }
+      // لا يُحذف سجل المصدر القديم إلا بعد نجاح وضع الموضع الجديد.
+      await (db.delete(db.historyRows)
+            ..where((t) => t.mangaKey.equals(from.key)))
+          .go();
     }
-    await (db.delete(db.historyRows)
-          ..where((t) => t.mangaKey.equals(from.key)))
-        .go();
   }
   // إزالة من مفضلة المصدر القديم (نقل لا نسخ).
   await db.upsertManga(
@@ -415,7 +405,7 @@ Future<void> importFromOtherApp(BuildContext context, WidgetRef ref) async {
     // مطابقة المصدر باسم أو نطاق من مصادر المستخدم؛ وإلا «مستورد».
     SourceConfig? match;
     for (final c in userSources) {
-      final domain = CloudService.normalizeDomain(c.baseUrl);
+      final domain = normalizeDomain(c.baseUrl);
       if (item.sourceName.toLowerCase().contains(c.id.toLowerCase()) ||
           item.url.contains(domain)) {
         match = c;
@@ -463,8 +453,8 @@ Future<void> importFromOtherApp(BuildContext context, WidgetRef ref) async {
 
 // ───────────────────── 5) لوحة تحكم أماكن السحب ─────────────────────
 
-/// لوحة تحكم أحمد: محمية بكلمة يضعها بنفسه، ومفتاح إدارة Supabase
-/// يدخله بنفسه ولا يوجد أي مفتاح داخل التطبيق المنشور.
+/// لوحة تحكم أحمد: محمية بكلمة يضعها بنفسه. تعديل أماكن السحب
+/// هنا يطبَّق محليًا ويُصدَّر JSON ليُرفع لملف المصادر في GitHub.
 class AdminPanelScreen extends ConsumerStatefulWidget {
   const AdminPanelScreen({super.key});
   @override
@@ -475,10 +465,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
   bool _unlocked = false;
   bool _hasPassword = false;
   final _password = TextEditingController();
-  final _serviceKey = TextEditingController();
   final _json = TextEditingController();
   String _status = '';
-  bool _busy = false;
 
   @override
   void initState() {
@@ -491,17 +479,24 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     if (!mounted) return;
     setState(() {
       _hasPassword = (prefs.getString('adminPasswordHash') ?? '').isNotEmpty;
-      _serviceKey.text = prefs.getString('adminServiceKey') ?? '';
     });
   }
 
-  String _hash(String v) {
-    // تجزئة بسيطة محلية لقفل الواجهة فقط (ليست حماية خادم).
+  String _legacyHash(String v) {
     var h = 5381;
     for (final c in v.codeUnits) {
       h = ((h << 5) + h + c) & 0x7fffffff;
     }
     return h.toString();
+  }
+
+  /// تجزئة SHA-256 مملّحة مكررة (كقفل التطبيق) بدل djb2 الضعيفة.
+  String _hash(String v, String salt) {
+    var value = '$salt:$v';
+    for (var i = 0; i < 2000; i++) {
+      value = sha256Hex(value.codeUnits);
+    }
+    return value;
   }
 
   Future<void> _unlock() async {
@@ -514,8 +509,10 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
             : 'Set a password of at least 4 characters');
         return;
       }
+      final salt = DateTime.now().microsecondsSinceEpoch.toString();
+      await prefs.setString('adminPasswordSalt', salt);
       await prefs.setString(
-          'adminPasswordHash', _hash(_password.text.trim()));
+          'adminPasswordHash', _hash(_password.text.trim(), salt));
       setState(() {
         _hasPassword = true;
         _unlocked = true;
@@ -523,8 +520,21 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
       });
       return;
     }
-    if (_hash(_password.text.trim()) ==
-        prefs.getString('adminPasswordHash')) {
+    final salt = prefs.getString('adminPasswordSalt') ?? '';
+    final stored = prefs.getString('adminPasswordHash') ?? '';
+    final entered = _password.text.trim();
+    final matches = salt.isNotEmpty
+        ? _hash(entered, salt) == stored
+        : _legacyHash(entered) == stored;
+    if (matches) {
+      if (salt.isEmpty) {
+        // ترقية صامتة من التجزئة القديمة عند أول دخول صحيح.
+        final newSalt =
+            DateTime.now().microsecondsSinceEpoch.toString();
+        await prefs.setString('adminPasswordSalt', newSalt);
+        await prefs.setString(
+            'adminPasswordHash', _hash(entered, newSalt));
+      }
       setState(() {
         _unlocked = true;
         _status = '';
@@ -543,63 +553,27 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
     }
   }
 
-  Future<void> _upload() async {
+  /// تطبيق التعديل محليًا فورًا؛ النشر للكل يكون برفع JSON
+  /// المصدَّر إلى sources/mangahub-sources.json في مستودع GitHub.
+  void _applyLocal() {
     final s = S(ref.read(settingsProvider).arabic);
     final config = _parseEdited();
-    final cloud = ref.read(cloudConfigProvider);
     if (config == null) {
       setState(() => _status = s.ar
           ? 'JSON غير صالح — راجع أماكن السحب'
           : 'Invalid JSON');
       return;
     }
-    if (!cloud.hasSupabase || _serviceKey.text.trim().isEmpty) {
-      setState(() => _status = s.ar
-          ? 'صدّر JSON كملف، أو أدخل مفتاح الإدارة هنا للرفع المباشر'
-          : 'Enter Supabase URL and service key, or export JSON');
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('adminServiceKey', _serviceKey.text.trim());
-      final domain = CloudService.normalizeDomain(config.baseUrl);
-      final res = await Dio().post(
-        '${cloud.supabaseUrl.replaceAll(RegExp(r'/+$'), '')}'
-        '/rest/v1/manga_sources?on_conflict=id',
-        data: {
-          'id': config.id,
-          'domain': domain,
-          'name': config.name,
-          'version': config.version,
-          'source_json': config.toJson(),
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        },
-        options: Options(headers: {
-          'apikey': _serviceKey.text.trim(),
-          'Authorization': 'Bearer ${_serviceKey.text.trim()}',
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates',
-        }),
-      );
-      // طبّقه محليًا أيضًا حتى ترى أثره فورًا.
-      ref.read(userSourcesProvider.notifier).addOrUpdate(config);
-      setState(() => _status = s.ar
-          ? 'تم رفع «${config.name}» إصدار ${config.version} لقاعدة البيانات (${res.statusCode})'
-          : 'Uploaded ${config.name} v${config.version}');
-    } catch (e) {
-      setState(() => _status = s.ar
-          ? 'تعذّر الرفع: $e — صدّر JSON كملف بدلًا من ذلك'
-          : 'Upload failed: $e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    ref.read(userSourcesProvider.notifier).addOrUpdate(config);
+    setState(() => _status = s.ar
+        ? 'طُبّق «${config.name}» إصدار ${config.version} محليًا. '
+            'للنشر: صدّر JSON وارفعه لملف المصادر في GitHub.'
+        : 'Applied locally. Export JSON and push it to GitHub to publish.');
   }
 
   @override
   void dispose() {
     _password.dispose();
-    _serviceKey.dispose();
     _json.dispose();
     super.dispose();
   }
@@ -655,8 +629,8 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
               ] else ...[
                 Text(
                     s.ar
-                        ? 'اختر مصدرًا لتحميل JSON أماكن سحبه، عدّله، ارفع الإصدار، ثم ارفعه لقاعدة البيانات أو صدّره كملف.'
-                        : 'Pick a source, edit its scraping JSON, bump version, upload or export.',
+                        ? 'اختر مصدرًا لتحميل JSON أماكن سحبه، عدّله، ارفع الإصدار، طبّقه محليًا، وصدّره لرفعه لملف المصادر في GitHub.'
+                        : 'Pick a source, edit its scraping JSON, bump version, apply locally, export to GitHub.',
                     style: const TextStyle(height: 1.6)),
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -741,30 +715,9 @@ class _AdminPanelScreenState extends ConsumerState<AdminPanelScreen> {
                   ),
                 ]),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: _serviceKey,
-                  obscureText: true,
-                  textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(
-                    labelText: s.ar
-                        ? 'مفتاح إدارة Supabase (service_role) — تدخله بنفسك'
-                        : 'Supabase service_role key (yours)',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                ),
-                const SizedBox(height: 14),
                 FilledButton(
-                  onPressed: _busy ? null : _upload,
-                  child: _busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2.4, color: Colors.white))
-                      : Text(s.ar
-                          ? 'رفع لقاعدة البيانات'
-                          : 'Upload to database'),
+                  onPressed: _applyLocal,
+                  child: Text(s.ar ? 'تطبيق محليًا' : 'Apply locally'),
                 ),
               ],
               if (_status.isNotEmpty) ...[

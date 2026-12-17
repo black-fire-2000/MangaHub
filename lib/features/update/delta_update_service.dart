@@ -23,20 +23,39 @@ class UpdateManifest {
   });
 
   factory UpdateManifest.fromJson(Map<String, dynamic> json) {
-    final patch = json['patch'] as Map<String, dynamic>?;
-    return UpdateManifest(
-      versionName: json['versionName'] as String,
-      versionCode: json['versionCode'] as int,
-      apkUrl: json['apkUrl'] as String,
-      apkSize: json['apkSize'] as int,
-      apkSha256: json['apkSha256'] as String,
-      patchFromVersionCode: patch?['fromVersionCode'] as int?,
-      patchFromSha256: patch?['fromApkSha256'] as String?,
-      patchUrl: patch?['url'] as String?,
-      patchSize: patch?['size'] as int?,
-      patchSha256: patch?['sha256'] as String?,
-      notesAr: json['notesAr'] as String?,
+    final rawPatch = json['patch'];
+    final patch = rawPatch is Map
+        ? Map<String, dynamic>.from(rawPatch)
+        : null;
+    String str(String k) => json[k]?.toString() ?? '';
+    int num_(String k) => json[k] is num ? (json[k] as num).toInt() : 0;
+    final manifest = UpdateManifest(
+      versionName: str('versionName'),
+      versionCode: num_('versionCode'),
+      apkUrl: str('apkUrl'),
+      apkSize: num_('apkSize'),
+      apkSha256: str('apkSha256'),
+      patchFromVersionCode:
+          patch?['fromVersionCode'] is num
+              ? (patch!['fromVersionCode'] as num).toInt()
+              : null,
+      patchFromSha256: patch?['fromApkSha256']?.toString(),
+      patchUrl: patch?['url']?.toString(),
+      patchSize: patch?['size'] is num
+          ? (patch!['size'] as num).toInt()
+          : null,
+      patchSha256: patch?['sha256']?.toString(),
+      notesAr: json['notesAr']?.toString(),
     );
+    // روابط التحديث HTTPS فقط: بيان عبر HTTP قابل للعبث كاملًا.
+    bool https(String? u) => u != null && u.startsWith('https://');
+    if (manifest.versionCode <= 0 ||
+        !https(manifest.apkUrl) ||
+        manifest.apkSha256.isEmpty ||
+        (manifest.patchUrl != null && !https(manifest.patchUrl))) {
+      throw const FormatException('update.json غير صالح أو غير آمن');
+    }
+    return manifest;
   }
 
   final String versionName;
@@ -98,7 +117,11 @@ class DeltaUpdateService {
     Dio? dio,
     MethodChannel? channel,
     Future<Directory> Function()? updateDirProvider,
-  }) : _dio = dio ?? Dio(),
+  }) : _dio = dio ??
+            Dio(BaseOptions(
+              connectTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(minutes: 5),
+            )),
        _channel =
            channel ?? const MethodChannel('com.ahmed.mangahub/delta_update'),
        // ignore: prefer_initializing_formals
@@ -135,9 +158,12 @@ class DeltaUpdateService {
   }
 
   Future<UpdateCheck> check() async {
+    if (!manifestUrl.startsWith('https://')) {
+      throw StateError('رابط التحديث يجب أن يكون HTTPS');
+    }
     if (!hostingConfigured) {
       throw StateError(
-        'رابط التحديث غير مضبوط بعد: ضع رابط update.json '
+        'استضافة التحديث غير مربوطة بعد: ضع رابط update.json '
         'من إعدادات التحديث وسيعمل الفحص.',
       );
     }
@@ -166,6 +192,10 @@ class DeltaUpdateService {
     final dir = await _updateDir();
     final patchFile = File(p.join(dir.path, 'update.patch'));
     await _download(manifest.patchUrl!, patchFile, onProgress);
+    if (manifest.patchSize != null &&
+        await patchFile.length() != manifest.patchSize) {
+      throw StateError('patch size mismatch');
+    }
     final patchOk = await _channel.invokeMethod<bool>('verifyFileSha256', {
       'path': patchFile.path,
       'expectedSha256': manifest.patchSha256,
@@ -187,6 +217,10 @@ class DeltaUpdateService {
     final dir = await _updateDir();
     final apkFile = File(p.join(dir.path, 'rebuilt.apk'));
     await _download(manifest.apkUrl, apkFile, onProgress);
+    if (manifest.apkSize > 0 &&
+        await apkFile.length() != manifest.apkSize) {
+      throw StateError('full APK size mismatch');
+    }
     final ok = await _channel.invokeMethod<bool>('verifyFileSha256', {
       'path': apkFile.path,
       'expectedSha256': manifest.apkSha256,

@@ -160,6 +160,7 @@ class AppDb extends _$AppDb {
 
   Future<void> addReadingSeconds(String key, int seconds) async {
     if (seconds <= 0) return;
+    await transaction(() async {
     final row =
         await (select(mangaRows)..where((t) => t.key.equals(key))).getSingleOrNull();
     if (row == null) return;
@@ -167,6 +168,7 @@ class AppDb extends _$AppDb {
         MangaRowsCompanion(
             totalReadingSeconds: Value(row.totalReadingSeconds + seconds)));
     await _bumpReadingDay(seconds: seconds);
+    });
   }
 
   Future<void> _bumpReadingDay({int seconds = 0, int chapters = 0}) async {
@@ -235,6 +237,19 @@ class AppDb extends _$AppDb {
     required String mangaKey, required String chapterUrl,
     required String chapterTitle, required double chapterNumber,
     required int lastPage, required int totalPages,
+  }) =>
+      transaction(() => _saveProgress(
+          mangaKey: mangaKey,
+          chapterUrl: chapterUrl,
+          chapterTitle: chapterTitle,
+          chapterNumber: chapterNumber,
+          lastPage: lastPage,
+          totalPages: totalPages));
+
+  Future<void> _saveProgress({
+    required String mangaKey, required String chapterUrl,
+    required String chapterTitle, required double chapterNumber,
+    required int lastPage, required int totalPages,
   }) async {
     await into(historyRows).insertOnConflictUpdate(HistoryRowsCompanion.insert(
       mangaKey: mangaKey, chapterUrl: chapterUrl,
@@ -265,14 +280,14 @@ class AppDb extends _$AppDb {
           .getSingleOrNull();
 
   /// الفئتان الافتراضيتان كما في صور أحمد، تُنشآن مرة واحدة.
-  Future<void> ensureDefaultCategories() async {
-    final existing = await select(categoryRows).get();
-    if (existing.isNotEmpty) return;
-    await into(categoryRows)
-        .insert(CategoryRowsCompanion.insert(name: 'قراءة الآن'));
-    await into(categoryRows)
-        .insert(CategoryRowsCompanion.insert(name: 'قراءة لاحقًا'));
-  }
+  Future<void> ensureDefaultCategories() => transaction(() async {
+        final existing = await select(categoryRows).get();
+        if (existing.isNotEmpty) return;
+        await into(categoryRows)
+            .insert(CategoryRowsCompanion.insert(name: 'قراءة الآن'));
+        await into(categoryRows)
+            .insert(CategoryRowsCompanion.insert(name: 'قراءة لاحقًا'));
+      });
 
   Future<int> addCategory(String name) =>
       into(categoryRows).insert(CategoryRowsCompanion.insert(name: name));
@@ -281,12 +296,12 @@ class AppDb extends _$AppDb {
       (update(categoryRows)..where((t) => t.id.equals(id)))
           .write(CategoryRowsCompanion(name: Value(name)));
 
-  Future<void> deleteCategory(int id) async {
-    await (delete(categoryMangaRows)
-          ..where((t) => t.categoryId.equals(id)))
-        .go();
-    await (delete(categoryRows)..where((t) => t.id.equals(id))).go();
-  }
+  Future<void> deleteCategory(int id) => transaction(() async {
+        await (delete(categoryMangaRows)
+              ..where((t) => t.categoryId.equals(id)))
+            .go();
+        await (delete(categoryRows)..where((t) => t.id.equals(id))).go();
+      });
 
   Future<void> setMangaInCategory(
       int categoryId, String mangaKey, bool inside) async {
@@ -348,12 +363,12 @@ class AppDb extends _$AppDb {
       (update(playlistRows)..where((t) => t.id.equals(id)))
           .write(PlaylistRowsCompanion(name: Value(name)));
 
-  Future<void> deletePlaylist(int id) async {
-    await (delete(playlistItemRows)
-          ..where((t) => t.playlistId.equals(id)))
-        .go();
-    await (delete(playlistRows)..where((t) => t.id.equals(id))).go();
-  }
+  Future<void> deletePlaylist(int id) => transaction(() async {
+        await (delete(playlistItemRows)
+              ..where((t) => t.playlistId.equals(id)))
+            .go();
+        await (delete(playlistRows)..where((t) => t.id.equals(id))).go();
+      });
 
   Future<void> addToPlaylist(int playlistId,
       {required String mangaKey,

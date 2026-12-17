@@ -69,6 +69,10 @@ class LocalImport {
     if (files.isEmpty) {
       throw FormatException('لا صور داخل الملف: $name');
     }
+    final totalBytes = files.fold<int>(0, (a, f) => a + f.size);
+    if (files.length > 3000 || totalBytes > 800 * 1024 * 1024) {
+      throw FormatException('الأرشيف ضخم بشكل غير طبيعي: $name');
+    }
     return files
         .map((f) => (f.name, Uint8List.fromList(f.content as List<int>)))
         .toList();
@@ -91,7 +95,8 @@ class LocalImport {
         final id = '${DateTime.now().millisecondsSinceEpoch}-$ok';
         final dir = Directory(p.join(base.path, id));
         await dir.create(recursive: true);
-        final archiveFile = File(p.join(dir.path, '001 - $title.cbz'));
+        final archiveFile =
+            File(p.join(dir.path, '001 - ${_safe(title)}.cbz'));
         await archiveFile.writeAsBytes(bytes, flush: true);
         final cover = File(p.join(dir.path, 'cover.jpg'));
         await cover.writeAsBytes(images.first.$2, flush: true);
@@ -274,6 +279,7 @@ class LocalImport {
     return all
         .where((m) =>
             m.sourceId == sourceId &&
+            !m.hidden &&
             (q.isEmpty || m.title.toLowerCase().contains(q)))
         .toList();
   }

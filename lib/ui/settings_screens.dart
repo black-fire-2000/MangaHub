@@ -548,6 +548,7 @@ class _StorageSettingsPageState extends ConsumerState<StorageSettingsPage> {
       final oldFile = File(oldPath);
       if (!await oldFile.exists()) continue;
       final relative = p.relative(oldPath, from: from.path);
+      if (relative.startsWith('..')) continue; // خارج مجلد التنزيلات
       final newPath = p.join(to.path, relative);
       await Directory(p.dirname(newPath)).create(recursive: true);
       await oldFile.copy(newPath);
@@ -905,14 +906,6 @@ class ReadingSettingsPage extends ConsumerWidget {
             s.ar ? 'عرض رقم الصفحة' : 'Show page number',
             settings.showPageNumber,
             (v) => notifier.update((st) => st.copyWith(showPageNumber: v)),
-          ),
-          switchRow(
-            s.ar ? 'عرض التعليقات في نهاية الفصل' : 'Show comments at chapter end',
-            settings.showComments,
-            (v) => notifier.update((st) => st.copyWith(showComments: v)),
-            subtitle: s.ar
-                ? 'يظهر ملخصًا صغيرًا للتعليقات وزر فتحها بعد آخر صفحة من كل فصل.'
-                : 'Shows a small comments summary after the last page of each chapter.',
           ),
           settingRow(
             title: s.ar ? 'تحميل الصفحات' : 'Page loading',
@@ -1391,7 +1384,7 @@ class MoreSettingsPage extends ConsumerWidget {
                     builder: (_) => const AdminPanelScreen())),
             child: settingRow(
               title: s.ar ? 'حول' : 'About',
-              subtitle: '${s.version}: 1.3.0',
+              subtitle: '${s.version}: 1.3.1',
             ),
           ),
         ]);
@@ -1455,7 +1448,28 @@ class BackupSettingsPage extends ConsumerWidget {
 
   Future<void> _restoreFromText(
       BuildContext context, WidgetRef ref, S s, String? text) async {
-    if (text == null) return;
+    if (text == null || text.isEmpty) return;
+    // الاستعادة تستبدل المكتبة كلها: تأكيد صريح قبل أي مسح.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.ar ? 'استعادة النسخة الاحتياطية؟' : 'Restore backup?'),
+        content: Text(
+            s.ar
+                ? 'ستُستبدل مكتبتك وسجلك وإعداداتك الحالية بما في النسخة. هذا لا يمكن التراجع عنه.'
+                : 'Your current library, history and settings will be replaced by the backup. This cannot be undone.',
+            style: const TextStyle(height: 1.6)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(s.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.ar ? 'استعادة' : 'Restore')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     try {
       final (count, sourcesJson) = await BackupService.importJson(
           ref.read(dbProvider), ref.read(settingsProvider.notifier), text);

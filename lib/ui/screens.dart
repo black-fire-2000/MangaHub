@@ -14,7 +14,7 @@ import '../data/stats_logic.dart';
 import '../data/services.dart';
 import '../main.dart' show dbProvider;
 import '../sources/engine.dart';
-import '../data/cloud.dart';
+import '../sources/html_source.dart' show kUserAgent, mergeCookieHeaders;
 import '../sources/sources_store.dart';
 import '../sources/source.dart';
 import 'detail_ui.dart';
@@ -71,7 +71,6 @@ class ExploreScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final s = S(settings.arabic);
     final sources = ref.watch(userSourcesProvider);
-    final cloud = ref.watch(cloudConfigProvider);
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -183,24 +182,17 @@ class ExploreScreen extends ConsumerWidget {
                         child: GestureDetector(
                           onLongPress: () => showSourceActions(
                             context, ref, c,
-                            onReport: cloud.hasSupabase
-                                ? (src) async {
-                                    final ok =
-                                        await CloudService.reportBrokenSource(
-                                            cloud, src, 'reported in app');
+                            onReport: (src) async {
+                                    await reportSourceLocally(
+                                        ref, src, 'reported in app');
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(SnackBar(
-                                              content: Text(ok
-                                                  ? (s.ar
-                                                      ? 'تم إرسال البلاغ'
-                                                      : 'Report sent')
-                                                  : (s.ar
-                                                      ? 'تعذر إرسال البلاغ'
-                                                      : 'Report failed'))));
+                                              content: Text(s.ar
+                                                  ? 'حُفظ البلاغ محليًا في لوحة التحكم'
+                                                  : 'Report saved locally')));
                                     }
-                                  }
-                                : null,
+                                  },
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -1798,33 +1790,97 @@ class CaptchaScreen extends ConsumerStatefulWidget {
 
 class _CaptchaScreenState extends ConsumerState<CaptchaScreen> {
   late final WebViewController _controller;
+  String _baseHost = '';
+  String _baseUrl = '';
+  bool _checking = false;
 
   @override
   void initState() {
     super.initState();
-    final config = ref.read(userSourcesProvider).firstWhere(
-        (c) => c.id == widget.sourceId);
+    final config = ref
+        .read(userSourcesProvider)
+        .where((c) => c.id == widget.sourceId)
+        .firstOrNull;
+    _baseUrl = config?.baseUrl ?? '';
+    _baseHost = Uri.tryParse(_baseUrl)?.host ?? '';
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setUserAgent(
-          'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36')
+      // نفس User-Agent طلبات Dio حرفيًا: كوكي cf_clearance مربوطة
+      // بالـUA، واختلافه كان يبطل التحقق فور الرجوع.
+      ..setUserAgent(kUserAgent)
       ..setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) => _harvestCookies(),
+        onPageFinished: (url) {
+          if (Uri.tryParse(url)?.host == _baseHost) {
+            _harvestCookies();
+          }
+        },
       ))
-      ..loadRequest(Uri.parse(config.baseUrl));
+      ..loadRequest(Uri.parse(_baseUrl.isEmpty ? 'about:blank' : _baseUrl));
   }
 
-  Future<void> _harvestCookies() async {
+  /// حصاد الكوكيز من CookieManager الأصلي (يشمل HttpOnly مثل
+  /// cf_clearance الذي لا يراه document.cookie — سبب الحلقة)،
+  /// مدموجًا مع كوكيز JS ومع المحفوظ سابقًا.
+  Future<String> _harvestCookies() async {
+    var js = '';
     try {
-      final result = await _controller
-          .runJavaScriptReturningResult('document.cookie');
-      final cookie = result.toString().replaceAll('"', '');
-      if (cookie.isNotEmpty && cookie != 'null') {
-        ref
-            .read(settingsProvider.notifier)
-            .setCookie(widget.sourceId, cookie);
-      }
+      final result =
+          await _controller.runJavaScriptReturningResult('document.cookie');
+      js = result.toString().replaceAll('"', '');
+      if (js == 'null') js = '';
     } catch (_) {}
+    final native = _baseUrl.isEmpty
+        ? ''
+        : await SystemBridge.cookiesForUrl('$_baseUrl/');
+    final existing =
+        ref.read(settingsProvider).sourceCookies[widget.sourceId] ?? '';
+    final merged = mergeCookieHeaders(
+        mergeCookieHeaders(existing, js), native);
+    if (merged.isNotEmpty && merged != existing) {
+      ref
+          .read(settingsProvider.notifier)
+          .setCookie(widget.sourceId, merged);
+    }
+    return merged;
+  }
+
+  /// حفظ ثم إعادة فحص حقيقية بطلب فعلي للمصدر: الحالة تتغير
+  /// فقط إن نجح الطلب، وإلا رسالة صادقة بدل حلقة صامتة.
+  Future<void> _saveAndRecheck() async {
+    if (_checking) return;
+    final s = S(ref.read(settingsProvider).arabic);
+    setState(() => _checking = true);
+    final cookie = await _harvestCookies();
+    final config = ref
+        .read(userSourcesProvider)
+        .where((c) => c.id == widget.sourceId)
+        .firstOrNull;
+    var ok = false;
+    var stillCaptcha = false;
+    if (config != null) {
+      try {
+        // محرك جديد بالإعدادات المحدثة (كوكي جديدة، بلا تهدئة قديمة).
+        await ref.read(engineProvider).latestOf(config);
+        ok = true;
+      } catch (e) {
+        stillCaptcha = e is SourceFailure && e.captcha;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _checking = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? (s.ar
+                ? 'نجح التحقق — المصدر يعمل الآن'
+                : 'Verification succeeded — source works now')
+            : stillCaptcha
+                ? (s.ar
+                    ? 'الموقع ما زال يطلب تحققًا${cookie.contains('cf_clearance') ? '' : ' ولم تصل كوكي التحقق'} — أكمل التحقق داخل الصفحة ثم احفظ'
+                    : 'Site still asks for verification — finish it in the page, then save')
+                : (s.ar
+                    ? 'حُفظت الكوكيز لكن المصدر لا يرد الآن — جرّب فتحه بعد قليل'
+                    : 'Cookies saved but the source is not responding'))));
+    if (ok) Navigator.pop(context, true);
   }
 
   @override
@@ -1832,14 +1888,17 @@ class _CaptchaScreenState extends ConsumerState<CaptchaScreen> {
     final s = S(ref.watch(settingsProvider).arabic);
     return Scaffold(
       appBar: AppBar(
-        title: Text('${s.verify} — ${sourceName(ref.read(userSourcesProvider), widget.sourceId)}'),
+        title: Text(
+            '${s.verify} — ${sourceName(ref.read(userSourcesProvider), widget.sourceId)}'),
         actions: [
           TextButton(
-            onPressed: () async {
-              await _harvestCookies();
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: Text(s.save),
+            onPressed: _checking ? null : _saveAndRecheck,
+            child: _checking
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2.2))
+                : Text(s.save),
           ),
         ],
       ),

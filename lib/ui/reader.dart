@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
 import '../main.dart' show dbProvider;
 import '../sources/engine.dart';
+import 'screens.dart' show CaptchaScreen;
 import 'widgets.dart';
 
 class ReaderArgs {
@@ -63,6 +64,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   static const _volumeChannel = MethodChannel('mangahub/volume');
   final _cacheManager = DefaultCacheManager();
   final Set<String> _preloading = {};
+  int _loadGeneration = 0; // يمنع نتيجة فصل قديم من الكتابة فوق جديد
+  bool _flushing = false;
+  DateTime _lastProgressSave = DateTime.fromMillisecondsSinceEpoch(0);
+  String? _widgetCoverKey;
 
   ChapterItem get _chapter => widget.args.chapters[_chapterIndex];
   int get _total => _cbzPages.isNotEmpty ? _cbzPages.length : _pages.length;
@@ -71,8 +76,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _chapterIndex = widget.args.chapterIndex;
-    _currentPage = widget.args.startPage;
+    _chapterIndex = widget.args.chapters.isEmpty
+        ? 0
+        : widget.args.chapterIndex
+            .clamp(0, widget.args.chapters.length - 1);
+    _currentPage = widget.args.startPage < 0 ? 0 : widget.args.startPage;
     final settings = ref.read(settingsProvider);
     _mode = settings.webtoonAlways
         ? ReaderMode.webtoon
@@ -182,6 +190,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   }
 
   Future<void> _flushTimeAndProgress() async {
+    if (_flushing) return;
+    _flushing = true;
+    try {
+      await _flushInner();
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<void> _flushInner() async {
     final db = ref.read(dbProvider);
     await db.upsertManga(
         key: widget.args.item.key, sourceId: widget.args.item.sourceId,
@@ -189,8 +207,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         coverUrl: widget.args.item.coverUrl,
         genres: widget.args.item.genres);
     if (_sessionSeconds > 0) {
-      await db.addReadingSeconds(widget.args.item.key, _sessionSeconds);
-      _sessionSeconds = 0;
+      final seconds = _sessionSeconds;
+      _sessionSeconds = 0; // قبل الانتظار: لا عدّ مزدوج
+      await db.addReadingSeconds(widget.args.item.key, seconds);
     }
     if (_total > 0) {
       await db.saveProgress(
@@ -236,7 +255,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       await prefs.setString('widget_manga_key', item.key);
       await prefs.setString('widget_chapter_url', _chapter.url);
       final cover = item.coverUrl;
-      if (cover != null && cover.startsWith('http')) {
+      if (cover != null &&
+          cover.startsWith('http') &&
+          _widgetCoverKey != item.key) {
+        _widgetCoverKey = item.key;
         final dir = await getApplicationDocumentsDirectory();
         final file = File(p.join(dir.path, 'widget_cover.jpg'));
         final res = await ref.read(dioProvider).get<List<int>>(cover,
@@ -257,6 +279,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _timer?.cancel();
     _autoScrollTimer?.cancel();
     _volumeChannel.invokeMethod('setEnabled', false);
+    _volumeChannel.setMethodCallHandler(null);
     _flushTimeAndProgress();
     SystemBridge.keepScreenOn(false);
     SystemBridge.setBrightness(-1);
@@ -267,6 +290,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
       _error = null;
@@ -288,13 +312,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         final engine = ref.read(engineProvider);
         _pages = await engine.pages(widget.args.item, _chapter);
       }
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
+      if (_total > 0 && _currentPage >= _total) {
+        _currentPage = _total - 1;
+      }
       setState(() => _loading = false);
+      _restoreWebtoonPosition();
       _preloadAround(_currentPage);
       _saveProgressSoon();
       _maybeAutoDetectWebtoon();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
         _error = e is SourceFailure && e.captcha
@@ -335,7 +363,29 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     stream.addListener(listener);
   }
 
+  /// استعادة موضع الصفحة في الويبتون: تمرير لنسبة الصفحة من
+  /// الفصل بعد أول إطار (الصور تُحمَّل تدريجيًا فالنسبة تقريبية
+  /// ثم تستقر)، بدل البدء من الأعلى وفقدان الموضع.
+  void _restoreWebtoonPosition() {
+    if (_mode != ReaderMode.webtoon || _currentPage <= 0 || _total <= 1) {
+      return;
+    }
+    final fraction = _currentPage / (_total - 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final extent = _scroll.position.maxScrollExtent;
+      if (extent > 0) _scroll.jumpTo(extent * fraction);
+    });
+  }
+
   void _saveProgressSoon() {
+    // خنق الحفظ: لا كتابة قاعدة/ويدجت مع كل حركة تمرير.
+    final now = DateTime.now();
+    if (now.difference(_lastProgressSave) <
+        const Duration(seconds: 2)) {
+      return;
+    }
+    _lastProgressSave = now;
     Future.delayed(const Duration(milliseconds: 600), () {
       if (mounted && _total > 0) _flushTimeAndProgress();
     });
@@ -364,11 +414,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _nextPage() {
     if (_mode == ReaderMode.webtoon) {
+      if (!_scroll.hasClients) return;
       _scroll.animateTo(
           _scroll.offset + MediaQuery.of(context).size.height * 0.85,
           duration: const Duration(milliseconds: 420),
           curve: Curves.easeOutCubic);
     } else if (_currentPage < _total - 1) {
+      if (!_page.hasClients) return;
       _page.nextPage(
           duration: const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic);
@@ -379,11 +431,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _prevPage() {
     if (_mode == ReaderMode.webtoon) {
+      if (!_scroll.hasClients) return;
       _scroll.animateTo(
           _scroll.offset - MediaQuery.of(context).size.height * 0.85,
           duration: const Duration(milliseconds: 420),
           curve: Curves.easeOutCubic);
     } else if (_currentPage > 0) {
+      if (!_page.hasClients) return;
       _page.previousPage(
           duration: const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic);
@@ -400,7 +454,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       _chapterIndex = next;
       _currentPage = 0;
     });
-    _page.jumpToPage(0);
+    if (_page.hasClients) _page.jumpToPage(0);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _load();
     _checkAchievement();
@@ -571,18 +625,54 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return Center(child: CircularProgressIndicator(color: calmBlue));
     }
     if (_error != null) {
-      return EmptyState(
-        icon: _error == 'captcha'
-            ? Icons.verified_user_outlined
-            : Icons.cloud_off_rounded,
-        text: _error == 'captcha'
-            ? s.captchaNeeded
-            : _error == 'wifi'
-                ? (s.ar
-                    ? 'تحميل الصفحات عبر واي فاي فقط مفعّل'
-                    : 'Wi-Fi-only page loading is on')
-                : _error!,
-      );
+      return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        EmptyState(
+          icon: _error == 'captcha'
+              ? Icons.verified_user_outlined
+              : Icons.cloud_off_rounded,
+          text: _error == 'captcha'
+              ? s.captchaNeeded
+              : _error == 'wifi'
+                  ? (s.ar
+                      ? 'تحميل الصفحات عبر واي فاي فقط مفعّل'
+                      : 'Wi-Fi-only page loading is on')
+                  : _error!,
+        ),
+        if (_error == 'captcha') ...[
+          Pressable(
+            onTap: () async {
+              await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => CaptchaScreen(
+                          sourceId: widget.args.item.sourceId)));
+              _load();
+            },
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
+              decoration: BoxDecoration(
+                  color: calmBlue, borderRadius: BorderRadius.circular(999)),
+              child: Text(s.verify,
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Pressable(
+          onTap: _load,
+          child: Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
+            decoration: BoxDecoration(
+                color: calmBlue, borderRadius: BorderRadius.circular(999)),
+            child: Text(s.retry,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      ]);
     }
     switch (_mode) {
       case ReaderMode.webtoon:
@@ -884,15 +974,24 @@ List<Uint8List> _sliceForDisplay(Uint8List bytes) {
   }
 }
 
-class _SplitBytesImage extends StatelessWidget {
+class _SplitBytesImage extends StatefulWidget {
   final Uint8List bytes;
   final double width;
   const _SplitBytesImage({required this.bytes, required this.width});
+  @override
+  State<_SplitBytesImage> createState() => _SplitBytesImageState();
+}
+
+class _SplitBytesImageState extends State<_SplitBytesImage> {
+  // المستقبل يُنشأ مرة واحدة، لا مع كل إعادة بناء.
+  late final Future<List<Uint8List>> _future =
+      compute(_sliceForDisplay, widget.bytes);
 
   @override
   Widget build(BuildContext context) {
+    final width = widget.width;
     return FutureBuilder<List<Uint8List>>(
-      future: compute(_sliceForDisplay, bytes),
+      future: _future,
       builder: (context, snap) {
         final slices = snap.data;
         if (slices == null) {
@@ -931,7 +1030,7 @@ class _SplitNetworkImage extends StatefulWidget {
 }
 
 class _SplitNetworkImageState extends State<_SplitNetworkImage> {
-  late final Future<List<Uint8List>> _future = _load();
+  late Future<List<Uint8List>> _future = _load();
 
   Future<List<Uint8List>> _load() async {
     final file = await widget.cacheManager
@@ -949,8 +1048,12 @@ class _SplitNetworkImageState extends State<_SplitNetworkImage> {
           return SizedBox(
             height: widget.width * 1.2,
             child: Center(
+              child: Pressable(
+                onTap: () => setState(() => _future = _load()),
                 child: Icon(Icons.refresh_rounded,
-                    color: calmBlue, size: 36)),
+                    color: calmBlue, size: 36),
+              ),
+            ),
           );
         }
         final slices = snap.data;

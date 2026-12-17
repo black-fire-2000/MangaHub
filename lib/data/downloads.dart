@@ -37,12 +37,20 @@ class DownloadService {
     required Map<String, String> headers,
     void Function(double progress)? onProgress,
   }) async {
-    final safeTitle =
-        mangaTitle.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-    final safeChapter =
-        chapterTitle.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
-    final fileName =
-        '${chapterNumber.toString().padLeft(4, '0')} - $safeChapter.cbz';
+    String safe(String v, String fallback) {
+      final s = v
+          .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+          .replaceAll(RegExp(r'^\.+'), '')
+          .trim();
+      return s.isEmpty ? fallback : s;
+    }
+
+    final safeTitle = safe(mangaTitle, 'مانجا');
+    final safeChapter = safe(chapterTitle, 'فصل');
+    final numberLabel = chapterNumber % 1 == 0
+        ? chapterNumber.toInt().toString().padLeft(4, '0')
+        : chapterNumber.toString();
+    final fileName = '$numberLabel - $safeChapter.cbz';
     final archive = Archive();
     var index = 0;
     for (var i = 0; i < pageUrls.length; i++) {
@@ -85,9 +93,16 @@ class DownloadService {
         : await File(path).readAsBytes();
     if (bytes == null) throw const FormatException('ملف الفصل غير موجود');
     final archive = ZipDecoder().decodeBytes(bytes);
-    final files = archive.files
+    // حماية من أرشيفات مضخمة (zip bomb): حد لعدد الصفحات وحجمها.
+    final imageFiles = archive.files
         .where((f) => f.isFile && LocalImport.isImage(f.name))
-        .toList()
+        .toList();
+    final totalBytes =
+        imageFiles.fold<int>(0, (a, f) => a + f.size);
+    if (imageFiles.length > 2000 || totalBytes > 600 * 1024 * 1024) {
+      throw const FormatException('ملف الفصل ضخم بشكل غير طبيعي');
+    }
+    final files = imageFiles
       ..sort((a, b) => LocalImport.naturalCompare(a.name, b.name));
     return files
         .map((f) => Uint8List.fromList(f.content as List<int>))
@@ -98,6 +113,11 @@ class DownloadService {
 /// قص صورة أطول من 3 أضعاف عرضها إلى شرائح ≤ 2400px ارتفاعًا.
 List<Uint8List> _sliceTallImage((Uint8List, int) args) {
   final (bytes, quality) = args;
+  // GIF متحرك لا يُفلطح إلى JPEG.
+  if (bytes.length > 3 &&
+      bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46) {
+    return [bytes];
+  }
   try {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) return [bytes];

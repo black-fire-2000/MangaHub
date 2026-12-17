@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/settings.dart';
-import 'data/cloud.dart';
+import 'sources/github_sources.dart';
 import 'data/db.dart';
 import 'sources/sources_store.dart';
 import 'data/services.dart';
 import 'core/models.dart';
 import 'sources/engine.dart';
 import 'data/smart_download.dart';
+import 'ui/continue_reading.dart';
 import 'ui/features_ui.dart';
 import 'ui/lock_ui.dart';
 import 'ui/reader.dart';
@@ -134,10 +135,9 @@ class _ShellState extends ConsumerState<Shell>
     final settings = ref.read(settingsProvider);
     await ref.read(dbProvider).ensureDefaultCategories();
     if (!mounted) return;
-    if (settings.batterySaver) {
-      await _openFromWidget();
-      return;
-    }
+    // فتح الويدجت/الاختصار أولًا: لا ينتظر فحوص الشبكة الطويلة.
+    await _openFromWidget();
+    if (!mounted || settings.batterySaver) return;
     await runNewChaptersCheck(ref);
     if (!mounted) return;
     await _recommendationNotification();
@@ -148,12 +148,10 @@ class _ShellState extends ConsumerState<Shell>
       await SmartDownload.deleteReadDownloads(ref.read(dbProvider));
       if (!mounted) return;
     }
-    await _refreshSourcesFromDatabase();
+    await _refreshSourcesFromGithub();
     if (!mounted) return;
     // فحص صحة المصادر عند الفتح (واي فاي + تهدئة 6 ساعات).
     await runSourceHealthCheck(ref);
-    if (!mounted) return;
-    await _openFromWidget();
   }
 
   /// الضغط على ويدجت «أكمل القراءة» يفتح القارئ مباشرة عند الموضع.
@@ -200,24 +198,23 @@ class _ShellState extends ConsumerState<Shell>
     }
   }
 
-  /// قاعدة البيانات تبعث أماكن السحب JSON: يُخزَّن كاشًا للعمل أوفلاين،
-  /// ومصادر المستخدم الموجودة تُحدَّث إن وصل إصدار أحدث (Cooldown/Mutex
-  /// داخل CloudService). لا تُضاف مصادر جديدة تلقائيًا — الإضافة برابط
-  /// الموقع أو باستيراد JSON بيد المستخدم.
-  Future<void> _refreshSourcesFromDatabase() async {
-    final config = ref.read(cloudConfigProvider);
-    if (!config.hasSupabase) return;
+  /// تحديث المصادر من ملف JSON في GitHub: فحص تلقائي مرة كل
+  /// 24 ساعة، يحدّث مصادر المستخدم الموجودة فقط (لا إضافة صامتة
+  /// لجديد)، وعند أي فشل لا يتغير شيء.
+  Future<void> _refreshSourcesFromGithub() async {
     try {
-      final catalog = await CloudService.fetchCatalog(config);
-      if (!mounted || catalog.isEmpty) return;
+      if (!await GithubSourcesService.autoCheckDue()) return;
+      final catalog =
+          await GithubSourcesService.fetchCatalog(ref.read(dioProvider));
+      if (!mounted) return;
       final mine = ref.read(userSourcesProvider);
-      final notifier = ref.read(userSourcesProvider.notifier);
-      for (final remote in catalog) {
-        for (final local in mine) {
-          if (local.id == remote.id && remote.version > local.version) {
-            notifier.addOrUpdate(remote.copyWith(enabled: local.enabled));
-          }
-        }
+      final result = mergeCatalog(mine, catalog.sources, addNew: false);
+      if (!result.summary.isEmpty) {
+        ref.read(userSourcesProvider.notifier).replaceAll(result.merged);
+        await SystemBridge.notify(
+          'تحديث مصادر مانجا هاب',
+          result.summary.summaryAr(),
+        );
       }
     } catch (_) {}
   }
@@ -274,7 +271,8 @@ class _ShellState extends ConsumerState<Shell>
     final inactive =
         Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
     return Scaffold(
-      body: GlowBackground(
+      body: Stack(children: [
+        GlowBackground(
         child: SafeArea(
           bottom: false,
           child: Column(children: [
@@ -321,7 +319,14 @@ class _ShellState extends ConsumerState<Shell>
             ),
           ]),
         ),
-      ),
+        ),
+        // زر «متابعة» العائم: ضغطة لآخر موضع، مطولة لآخر ثلاثة.
+        const Positioned(
+          left: 16,
+          bottom: 14,
+          child: ContinueFloatingButton(),
+        ),
+      ]),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),

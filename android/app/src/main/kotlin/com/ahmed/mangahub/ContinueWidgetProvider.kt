@@ -54,7 +54,22 @@ class ContinueWidgetProvider : AppWidgetProvider() {
             if (!coverPath.isNullOrEmpty()) {
                 val file = File(coverPath)
                 if (file.exists()) {
-                    val bitmap = BitmapFactory.decodeFile(coverPath)
+                    // تصغير الغلاف: Bitmap كامل الحجم قد يتجاوز حد
+                    // معاملة RemoteViews ويسقط الودجت.
+                    val bounds = BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
+                    }
+                    BitmapFactory.decodeFile(coverPath, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / (sample * 2) >= 256 &&
+                        bounds.outHeight / (sample * 2) >= 256) {
+                        sample *= 2
+                    }
+                    val bitmap = BitmapFactory.decodeFile(
+                        coverPath,
+                        BitmapFactory.Options().apply {
+                            inSampleSize = sample
+                        })
                     if (bitmap != null) {
                         views.setImageViewBitmap(R.id.widget_cover, bitmap)
                     }

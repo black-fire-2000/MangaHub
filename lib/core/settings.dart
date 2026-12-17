@@ -331,6 +331,7 @@ class AppSettings {
 
 class SettingsNotifier extends Notifier<AppSettings> {
   SharedPreferences? _prefs;
+  final List<AppSettings Function(AppSettings)> _pendingBeforeLoad = [];
 
   @override
   AppSettings build() {
@@ -376,7 +377,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       scrollDirection: p.getInt('scrollDirection') ?? 0,
       volumeKeys: p.getBool('volumeKeys') ?? true,
       autoScroll: p.getBool('autoScroll') ?? false,
-      autoScrollSpeed: p.getDouble('autoScrollSpeed') ?? 3,
+      autoScrollSpeed: (p.getDouble('autoScrollSpeed') ?? 3).clamp(1, 10),
       webtoonAlways: p.getBool('webtoonAlways') ?? false,
       webtoonAutoDetect: p.getBool('webtoonAutoDetect') ?? true,
       zoomMode: p.getBool('zoomMode') ?? true,
@@ -389,12 +390,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
       wifiOnlyPages: p.getBool('wifiOnlyPages') ?? false,
       hideMenuButton: p.getBool('hideMenuButton') ?? false,
       brightnessControl: p.getBool('brightnessControl') ?? false,
-      brightness: p.getDouble('brightness') ?? 0.5,
+      brightness: (p.getDouble('brightness') ?? 0.5).clamp(0.05, 1.0),
       keepScreenOn: p.getBool('keepScreenOn') ?? true,
       checkNewChapters: p.getBool('checkNewChapters') ?? true,
       newChaptersWifiOnly: p.getBool('newChaptersWifiOnly') ?? true,
       lastNewChaptersCheck: p.getInt('lastNewChaptersCheck') ?? 0,
-      maxDownloads: p.getInt('maxDownloads') ?? 4,
+      maxDownloads: (p.getInt('maxDownloads') ?? 4).clamp(1, 8),
       downloadWifiOnly: p.getBool('downloadWifiOnly') ?? false,
       autoBackup: p.getBool('autoBackup') ?? false,
       autoBackupFolderUri: p.getString('autoBackupFolderUri'),
@@ -420,7 +421,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       autoBackupScheduleDays: p.getInt('autoBackupScheduleDays') ?? 7,
       accentIndex: p.getInt('accentIndex') ?? 0,
       fontIndex: p.getInt('fontIndex') ?? 0,
-      uiScale: p.getDouble('uiScale') ?? 1.0,
+      uiScale: (p.getDouble('uiScale') ?? 1.0).clamp(0.8, 1.3),
       appIconIndex: p.getInt('appIconIndex') ?? 0,
       batterySaver: p.getBool('batterySaver') ?? false,
       updateManifestUrl: p.getString('updateManifestUrl') ??
@@ -431,10 +432,19 @@ class SettingsNotifier extends Notifier<AppSettings> {
       eyeRestMinutes: p.getInt('eyeRestMinutes') ?? 0,
       splitLongPages: p.getBool('splitLongPages') ?? true,
       bubbleZoom: p.getBool('bubbleZoom') ?? true,
-      downloadQuality: p.getInt('downloadQuality') ?? 85,
+      downloadQuality: (p.getInt('downloadQuality') ?? 85).clamp(10, 100),
       librarySort: p.getInt('librarySort') ?? 0,
       libraryFilter: p.getInt('libraryFilter') ?? 0,
     );
+    if (_pendingBeforeLoad.isNotEmpty) {
+      var s = state;
+      for (final fn in _pendingBeforeLoad) {
+        s = fn(s);
+      }
+      _pendingBeforeLoad.clear();
+      state = s.copyWith(loaded: true);
+      _save();
+    }
   }
 
   Future<void> _save() async {
@@ -586,6 +596,13 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   void update(AppSettings Function(AppSettings) fn) {
+    // تعديل قبل اكتمال التحميل لا يضيع ولا يمسح المحفوظ:
+    // يُطبق فوق القيم المحملة فور وصولها.
+    if (!state.loaded) {
+      _pendingBeforeLoad.add(fn);
+      state = fn(state);
+      return;
+    }
     state = fn(state);
     _save();
   }
@@ -601,7 +618,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final m = Map<String, String>.from(state.sourceHealth);
     m[sourceId] = '$health|$epoch';
     state = state.copyWith(sourceHealth: m);
-    _save();
+    // حفظ مستهدف: فحص الصحة متكرر ولا يحتاج كتابة كل الإعدادات.
+    () async {
+      final p = _prefs ??= await SharedPreferences.getInstance();
+      await p.setString('health_$sourceId', m[sourceId]!);
+    }();
   }
 
   void addSearchHistory(String sourceId, String query) {
@@ -627,7 +648,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
     if (state.knownChapters[mangaKey] == count) return;
     final m = Map<String, int>.from(state.knownChapters);
     m[mangaKey] = count;
-    update((s) => s.copyWith(knownChapters: m));
+    state = state.copyWith(knownChapters: m);
+    () async {
+      final p = _prefs ??= await SharedPreferences.getInstance();
+      await p.setString('knownChapters', jsonEncode(m));
+    }();
   }
 
   /// تطبيق إعدادات مستعادة من نسخة احتياطية.
@@ -660,7 +685,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
           scrollDirection: i('scrollDirection', 0),
           volumeKeys: b('volumeKeys', true),
           autoScroll: b('autoScroll', false),
-          autoScrollSpeed: (j['autoScrollSpeed'] as num?)?.toDouble() ?? 3,
+          autoScrollSpeed: ((j['autoScrollSpeed'] as num?)?.toDouble() ?? 3).clamp(1, 10),
           webtoonAlways: b('webtoonAlways', false),
           webtoonAutoDetect: b('webtoonAutoDetect', true),
           zoomMode: b('zoomMode', true),
@@ -673,18 +698,18 @@ class SettingsNotifier extends Notifier<AppSettings> {
           wifiOnlyPages: b('wifiOnlyPages', false),
           hideMenuButton: b('hideMenuButton', false),
           brightnessControl: b('brightnessControl', false),
-          brightness: (j['brightness'] as num?)?.toDouble() ?? 0.5,
+          brightness: ((j['brightness'] as num?)?.toDouble() ?? 0.5).clamp(0.05, 1.0),
           keepScreenOn: b('keepScreenOn', true),
           checkNewChapters: b('checkNewChapters', true),
           newChaptersWifiOnly: b('newChaptersWifiOnly', true),
-          maxDownloads: i('maxDownloads', 4),
+          maxDownloads: i('maxDownloads', 4).clamp(1, 8),
           downloadWifiOnly: b('downloadWifiOnly', false),
           storageLocation: i('storageLocation', 0),
           downloadFolderUri: (j['downloadFolderUri'] ?? '').toString(),
           searchHistory: history,
           knownChapters: known,
           smartDownload: b('smartDownload', false),
-          smartDownloadAhead: i('smartDownloadAhead', 3),
+          smartDownloadAhead: i('smartDownloadAhead', 3).clamp(1, 20),
           smartDeleteRead: b('smartDeleteRead', false),
           weeklyGoalChapters: i('weeklyGoalChapters', 20),
           favNotifyIntervalHours: i('favNotifyIntervalHours', 24),
@@ -695,18 +720,21 @@ class SettingsNotifier extends Notifier<AppSettings> {
           lockUseBiometric: b('lockUseBiometric', true),
           accentIndex: i('accentIndex', 0),
           fontIndex: i('fontIndex', 0),
-          uiScale: (j['uiScale'] as num?)?.toDouble() ?? 1.0,
+          uiScale: ((j['uiScale'] as num?)?.toDouble() ?? 1.0).clamp(0.8, 1.3),
           appIconIndex: i('appIconIndex', 0),
           batterySaver: b('batterySaver', false),
-          updateManifestUrl: (j['updateManifestUrl'] as String?) ??
-              state.updateManifestUrl,
+          updateManifestUrl:
+              ((j['updateManifestUrl'] as String?) ?? '')
+                      .startsWith('https://')
+                  ? j['updateManifestUrl'] as String
+                  : state.updateManifestUrl,
           smartNight: b('smartNight', false),
-          nightStartHour: i('nightStartHour', 22),
-          nightEndHour: i('nightEndHour', 6),
+          nightStartHour: i('nightStartHour', 22).clamp(0, 23),
+          nightEndHour: i('nightEndHour', 6).clamp(0, 23),
           eyeRestMinutes: i('eyeRestMinutes', 0),
           splitLongPages: b('splitLongPages', true),
           bubbleZoom: b('bubbleZoom', true),
-          downloadQuality: i('downloadQuality', 85),
+          downloadQuality: i('downloadQuality', 85).clamp(10, 100),
           librarySort: i('librarySort', 0),
           libraryFilter: i('libraryFilter', 0),
         ));

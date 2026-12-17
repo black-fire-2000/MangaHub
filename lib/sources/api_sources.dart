@@ -13,7 +13,8 @@ class ApiSource implements MangaSource {
   @override
   final SourceConfig config;
   final Dio dio;
-  ApiSource(this.config, this.dio);
+  final String? cookie;
+  ApiSource(this.config, this.dio, {this.cookie});
 
   Map<String, String> get _headers => {
         'User-Agent': kUserAgent,
@@ -21,10 +22,14 @@ class ApiSource implements MangaSource {
         'Accept-Language': 'ar,en;q=0.8',
         'Referer': '${config.baseUrl}${_apiStr('refererPath', '/')}',
         ...config.headers,
+        if (cookie != null && cookie!.isNotEmpty) 'Cookie': cookie!,
       };
 
   @override
-  Map<String, String> get imageHeaders => _headers;
+  Map<String, String> get imageHeaders => {
+        'User-Agent': kUserAgent,
+        'Referer': '${config.baseUrl}/',
+      };
 
   Future<dynamic> _getJson(String url) async {
     try {
@@ -39,8 +44,18 @@ class ApiSource implements MangaSource {
       return res.data;
     } on DioException catch (e) {
       throw SourceFailure(config.id, e.message ?? 'network');
+    } catch (e) {
+      throw SourceFailure(config.id, 'bad response: $e');
     }
   }
+
+  /// قائمة خرائط آمنة: عنصر غير خريطة يُتخطى بدل إسقاط المصدر.
+  List<Map<String, dynamic>> _maps(dynamic v) => v is List
+      ? [
+          for (final e in v)
+            if (e is Map) Map<String, dynamic>.from(e)
+        ]
+      : const [];
 
   String get _protocol => _apiStr('type', '');
   String _apiStr(String k, String d) =>
@@ -110,16 +125,14 @@ class ApiSource implements MangaSource {
     if (_isSwat) {
       final data = await _getJson(
           '$_apiBase/series/releases?page_size=30&page=$page');
-      final results = (data['results'] as List? ?? [])
-          .cast<Map<String, dynamic>>();
+      final results = _maps(data is Map ? data['results'] : null);
       return results.map(_swatItem).where((i) => i.title.isNotEmpty).toList();
     }
     if (_isMangaTime) {
       final data = await _trpc('homepage.getLatestReleases', {});
-      final items = (data is Map ? (data['items'] ?? data['results']) : data)
-          as List? ?? [];
+      final items = _maps(
+          data is Map ? (data['items'] ?? data['results']) : data);
       return items
-          .cast<Map<String, dynamic>>()
           .map(_mtItem)
           .where((i) => i.title.isNotEmpty)
           .toList();
@@ -127,8 +140,8 @@ class ApiSource implements MangaSource {
     if (_isProComic) {
       final data = await _getJson(
           '${config.baseUrl}/api/public/series/search?status=approved&limit=18&page=$page&sort=latest');
-      final list = (data is Map ? (data['data'] ?? []) : []) as List;
-      return list.cast<Map<String, dynamic>>().map(_proItem).toList();
+      final list = _maps(data is Map ? data['data'] : null);
+      return list.map(_proItem).toList();
     }
     throw SourceFailure(config.id, 'unsupported');
   }
@@ -151,8 +164,7 @@ class ApiSource implements MangaSource {
     if (_isSwat) {
       final data = await _getJson(
           '$_apiBase/series/?search=${Uri.encodeQueryComponent(query)}&page_size=30');
-      final results = (data['results'] as List? ?? [])
-          .cast<Map<String, dynamic>>();
+      final results = _maps(data is Map ? data['results'] : null);
       return results.map(_swatItem).where((i) => i.title.isNotEmpty).toList();
     }
     if (_isMangaTime) {
@@ -160,10 +172,9 @@ class ApiSource implements MangaSource {
         'query': query, 'filters': {},
         'limit': 30, 'page': 1, 'sortBy': 'popularity', 'sortOrder': 'desc',
       });
-      final items = (data is Map ? (data['results'] ?? data['items']) : data)
-          as List? ?? [];
+      final items = _maps(
+          data is Map ? (data['results'] ?? data['items']) : data);
       var list = items
-          .cast<Map<String, dynamic>>()
           .map(_mtItem)
           .where((i) => i.title.isNotEmpty)
           .toList();
@@ -177,8 +188,8 @@ class ApiSource implements MangaSource {
     if (_isProComic) {
       final data = await _getJson(
           '${config.baseUrl}/api/public/series/search?status=approved&limit=18&page=1&search=${Uri.encodeQueryComponent(query)}&sort=latest');
-      final list = (data is Map ? (data['data'] ?? []) : []) as List;
-      return list.cast<Map<String, dynamic>>().map(_proItem).toList();
+      final list = _maps(data is Map ? data['data'] : null);
+      return list.map(_proItem).toList();
     }
     throw SourceFailure(config.id, 'unsupported');
   }
@@ -197,8 +208,7 @@ class ApiSource implements MangaSource {
       var guard = 0;
       while (url.isNotEmpty && guard++ < 60) {
         final data = await _getJson(url);
-        for (final c in (data['results'] as List? ?? [])
-            .cast<Map<String, dynamic>>()) {
+        for (final c in _maps(data is Map ? data['results'] : null)) {
           final number = (c['number'] as num?)?.toDouble() ??
               parseChapterNumber((c['title'] ?? '').toString());
           chapters.add(ChapterItem(
@@ -207,7 +217,13 @@ class ApiSource implements MangaSource {
             number: number,
           ));
         }
-        url = (data['next'] ?? '').toString();
+        final nextUrl =
+            (data is Map ? data['next'] : null)?.toString() ?? '';
+        // لا نتبع رابط ترقيم لنطاق غريب يرسله الخادم.
+        url = Uri.tryParse(nextUrl)?.host ==
+                Uri.tryParse(_apiBase)?.host
+            ? nextUrl
+            : '';
       }
       chapters.sort((a, b) => b.number.compareTo(a.number));
       return MangaDetails(
@@ -229,8 +245,9 @@ class ApiSource implements MangaSource {
       if (seriesId != null) {
         final data = await _trpc(
             'content.getChapters', {'seriesId': seriesId, 'limit': -1});
-        final list = (data is Map ? (data['chapters'] ?? []) : data) as List? ?? [];
-        for (final c in list.cast<Map<String, dynamic>>()) {
+        final list =
+            _maps(data is Map ? data['chapters'] : data);
+        for (final c in list) {
           final number = (c['number'] as num?)?.toDouble() ?? 0;
           chapters.add(ChapterItem(
             url: '${config.baseUrl}/read/$slug/$number',
@@ -262,8 +279,7 @@ class ApiSource implements MangaSource {
     if (_isSwat) {
       final id = Uri.parse(chapter.url).pathSegments.last;
       final data = await _getJson('$_apiBase/chapters/$id/');
-      final images = (data['images'] as List? ?? [])
-          .cast<Map<String, dynamic>>()
+      final images = _maps(data is Map ? data['images'] : null)
         ..sort((a, b) =>
             ((a['order'] as num?) ?? 0).compareTo((b['order'] as num?) ?? 0));
       final urls = images

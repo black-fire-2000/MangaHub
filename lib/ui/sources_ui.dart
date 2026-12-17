@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/settings.dart';
-import '../data/cloud.dart';
+import '../sources/github_sources.dart';
 import '../data/services.dart';
 import '../sources/engine.dart';
 import '../sources/source.dart';
@@ -78,12 +78,12 @@ class _AddSourceScreenState extends ConsumerState<AddSourceScreen> {
     return u.replaceAll(RegExp(r'/+$'), '');
   }
 
-  /// التدفق الأساسي: رابط الموقع فقط ← قاعدة البيانات ترسل أماكن
-  /// سحب هذا الموقع ← يُنشأ المصدر ويظهر في الاستكشاف.
+  /// التدفق الأساسي: رابط الموقع فقط ← بحث في ملف مصادر GitHub
+  /// عن أماكن سحب هذا الموقع ← يُنشأ المصدر ويظهر في الاستكشاف.
   Future<void> _addByUrl() async {
     final s = S(ref.read(settingsProvider).arabic);
     final url = _cleanUrl;
-    if (!url.startsWith('http') || CloudService.normalizeDomain(url).isEmpty) {
+    if (!url.startsWith('http') || normalizeDomain(url).isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(s.ar ? 'حط رابط الموقع الصحيح' : 'Enter a valid site URL')));
       return;
@@ -93,47 +93,39 @@ class _AddSourceScreenState extends ConsumerState<AddSourceScreen> {
       _unsupported = false;
       _requested = false;
     });
-    final config = ref.read(cloudConfigProvider);
-    final found = await CloudService.lookupSourceByUrl(config, url);
+    final found = await GithubSourcesService.lookupByUrl(
+        ref.read(dioProvider), url);
     if (!mounted) return;
     setState(() => _busy = false);
     if (found != null) {
       ref.read(userSourcesProvider.notifier).addOrUpdate(found);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(s.ar
-              ? 'تمت إضافة «${found.name}» من قاعدة البيانات'
-              : 'Added "${found.name}" from the database')));
+              ? 'تمت إضافة «${found.name}» من ملف المصادر في GitHub'
+              : 'Added "${found.name}" from the GitHub sources file')));
       Navigator.pop(context);
-      return;
-    }
-    if (!config.hasSupabase) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(s.ar
-              ? 'قاعدة البيانات غير مربوطة بعد: استورد ملف JSON للمصادر أو أضف موقعًا يدويًا'
-              : 'Database not linked yet: enter Supabase keys in Settings, or import a sources JSON file')));
       return;
     }
     setState(() => _unsupported = true);
   }
 
+  /// لا خادم لطلبات المواقع: الطلب يفتح صفحة Issues في مستودع
+  /// GitHub ليُضاف الموقع لملف المصادر هناك.
   Future<void> _requestSite() async {
     final s = S(ref.read(settingsProvider).arabic);
-    setState(() => _busy = true);
-    final ok = await CloudService.requestSite(
-        ref.read(cloudConfigProvider), _cleanUrl);
+    final ok = await SystemBridge.openUrl(
+        '$kSourcesRepoUrl/issues/new?title='
+        '${Uri.encodeComponent('طلب إضافة موقع: $_cleanUrl')}');
     if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _requested = ok;
-    });
+    setState(() => _requested = ok);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(ok
             ? (s.ar
-                ? 'تم إرسال طلب إضافة الموقع إلى قاعدة البيانات'
-                : 'Site request sent to the database')
+                ? 'افتح طلب الإضافة في GitHub وأرسله هناك'
+                : 'Finish the request on GitHub')
             : (s.ar
-                ? 'تعذّر إرسال الطلب، تحقق من الاتصال'
-                : 'Could not send the request'))));
+                ? 'تعذّر فتح GitHub'
+                : 'Could not open GitHub'))));
   }
 
   Future<void> _detect() async {
@@ -256,8 +248,8 @@ class _AddSourceScreenState extends ConsumerState<AddSourceScreen> {
               if (!editing) ...[
                 Text(
                     s.ar
-                        ? 'حط رابط الموقع فقط، والتطبيق يسأل قاعدة البيانات عن أماكن سحب هذا الموقع فتُنشئ المصدر تلقائيًا.'
-                        : 'Paste the site URL only; the app asks the database for this site\'s scraping rules and creates the source.',
+                        ? 'حط رابط الموقع فقط، والتطبيق يبحث عنه في ملف المصادر على GitHub فإذا وجده أنشأ المصدر تلقائيًا.'
+                        : 'Paste the site URL only; the app looks it up in the GitHub sources file and creates the source.',
                     style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.6)),
@@ -283,8 +275,8 @@ class _AddSourceScreenState extends ConsumerState<AddSourceScreen> {
                       children: [
                         Text(
                             s.ar
-                                ? 'هذا الموقع غير مدعوم بعد في قاعدة البيانات.'
-                                : 'This site is not supported in the database yet.',
+                                ? 'هذا الموقع غير موجود بعد في ملف المصادر على GitHub.'
+                                : 'This site is not in the GitHub sources file yet.',
                             style:
                                 const TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 12),
@@ -309,8 +301,8 @@ class _AddSourceScreenState extends ConsumerState<AddSourceScreen> {
                           )
                         else
                           Text(s.ar
-                              ? 'تم إرسال الطلب، سيُضاف الموقع بعد تجهيز أماكن سحبه.'
-                              : 'Request sent.'),
+                              ? 'سيُضاف الموقع لملف المصادر بعد تجهيز أماكن سحبه.'
+                              : 'It will be added to the sources file once ready.'),
                       ],
                     ),
                   ),
@@ -556,6 +548,13 @@ Future<void> showSourcesMenu(BuildContext context, WidgetRef ref) async {
               }
             }
           }),
+          _menuRow(Icons.cloud_download_rounded,
+              s.ar
+                  ? 'تحديث المصادر من GitHub'
+                  : 'Update sources from GitHub', () async {
+            Navigator.pop(ctx);
+            await updateSourcesFromGithub(context, ref);
+          }),
           _menuRow(Icons.ios_share_rounded,
               s.ar ? 'تصدير مصادري JSON' : 'Export my sources JSON',
               () async {
@@ -572,6 +571,58 @@ Future<void> showSourcesMenu(BuildContext context, WidgetRef ref) async {
       ),
     ),
   );
+}
+
+
+/// تحديث يدوي من ملف المصادر في GitHub: تنزيل، تحقق شكل،
+/// ملخص تغييرات، تطبيق بعد تأكيد. عند الفشل لا يتغير شيء.
+Future<void> updateSourcesFromGithub(
+    BuildContext context, WidgetRef ref) async {
+  final s = S(ref.read(settingsProvider).arabic);
+  void snack(String ar, String en) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.ar ? ar : en)));
+    }
+  }
+
+  final SourcesCatalog catalog;
+  try {
+    catalog =
+        await GithubSourcesService.fetchCatalog(ref.read(dioProvider));
+  } catch (e) {
+    snack('تعذر جلب ملف المصادر من GitHub — لم يتغير شيء',
+        'Could not fetch the GitHub sources file — nothing changed');
+    return;
+  }
+  if (!context.mounted) return;
+  final mine = ref.read(userSourcesProvider);
+  final result = mergeCatalog(mine, catalog.sources);
+  if (result.summary.isEmpty) {
+    snack('مصادرك محدثة أصلًا (إصدار الملف ${catalog.version})',
+        'Already up to date (file version ${catalog.version})');
+    return;
+  }
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dctx) => AlertDialog(
+      title: Text(s.ar
+          ? 'تحديث المصادر من GitHub (إصدار ${catalog.version})'
+          : 'Update sources from GitHub (v${catalog.version})'),
+      content: Text(result.summary.summaryAr()),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(dctx, false),
+            child: Text(s.cancel)),
+        TextButton(
+            onPressed: () => Navigator.pop(dctx, true),
+            child: Text(s.ar ? 'تطبيق' : 'Apply')),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  ref.read(userSourcesProvider.notifier).replaceAll(result.merged);
+  snack('تم: ${result.summary.summaryAr()}', 'Done');
 }
 
 Widget _menuRow(IconData icon, String label, VoidCallback onTap) {

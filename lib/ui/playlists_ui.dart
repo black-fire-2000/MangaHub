@@ -67,13 +67,18 @@ class PlaylistsScreen extends ConsumerWidget {
       if (data is! Map || data['app'] != 'mangahub-playlist') {
         throw const FormatException('not a playlist');
       }
+      // تحقق كامل قبل الإنشاء: ملف فاسد لا يترك قائمة نصف مستوردة.
+      final rawItems = (data['items'] as List?) ?? [];
+      final parsed = <Map<String, dynamic>>[
+        for (final raw in rawItems)
+          if (raw is Map) Map<String, dynamic>.from(raw)
+      ];
       final db = ref.read(dbProvider);
       final id = await db.createPlaylist(
           (data['name'] ?? (s.ar ? 'قائمة مستوردة' : 'Imported list'))
               .toString());
       var count = 0;
-      for (final raw in (data['items'] as List?) ?? []) {
-        final j = Map<String, dynamic>.from(raw as Map);
+      for (final j in parsed) {
         final sourceId = (j['sourceId'] ?? '').toString();
         final url = (j['url'] ?? '').toString();
         if (sourceId.isEmpty || url.isEmpty) continue;
@@ -219,10 +224,18 @@ class PlaylistDetailScreen extends ConsumerWidget {
         onPressed: () => sharePlaylist(context, ref, playlist),
       ),
       children: [
-        StreamBuilder<List<PlaylistItemRow>>(
+        StreamBuilder<List<MangaRow>>(
+          stream: db.watchHidden(),
+          builder: (context, hiddenSnap) {
+            final hiddenKeys =
+                (hiddenSnap.data ?? []).map((r) => r.key).toSet();
+            return StreamBuilder<List<PlaylistItemRow>>(
           stream: db.watchPlaylistItems(playlist.id),
           builder: (context, snap) {
-            final items = snap.data ?? [];
+            // الأعمال المخفية لا تظهر في القوائم أيضًا.
+            final items = (snap.data ?? [])
+                .where((it) => !hiddenKeys.contains(it.mangaKey))
+                .toList();
             if (items.isEmpty) {
               return EmptyState(
                   icon: Icons.playlist_add_rounded,
@@ -276,6 +289,8 @@ class PlaylistDetailScreen extends ConsumerWidget {
                   ),
                 ),
             ]);
+          },
+            );
           },
         ),
       ],

@@ -12,6 +12,19 @@ const kUserAgent =
     'Mozilla/5.0 (Linux; Android 14; Infinix HOT 50) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
+/// دمج ترويستي كوكيز: الأخيرة تكسب عند تكرار الاسم.
+/// كوكيز CookieManager الأصلية (تشمل HttpOnly) تُمرَّر أخيرة.
+String mergeCookieHeaders(String a, String b) {
+  final map = <String, String>{};
+  for (final part in [...a.split(';'), ...b.split(';')]) {
+    final kv = part.trim();
+    final eq = kv.indexOf('=');
+    if (eq <= 0) continue;
+    map[kv.substring(0, eq).trim()] = kv.substring(eq + 1).trim();
+  }
+  return map.entries.map((e) => '${e.key}=${e.value}').join('; ');
+}
+
 /// محلل HTML عام يغطي Madara وIken وThemesia والمواقع المخصصة
 /// عبر إعدادات المصدر، بدل نسخ محلل لكل موقع.
 class HtmlSource implements MangaSource {
@@ -33,7 +46,12 @@ class HtmlSource implements MangaSource {
       };
 
   @override
-  Map<String, String> get imageHeaders => _headers;
+  Map<String, String> get imageHeaders => {
+        // الكوكيز لا تذهب لخوادم الصور (CDN غالبًا نطاق آخر):
+        // تسريب جلسة التحقق لطرف ثالث. UA وReferer يكفيان عادة.
+        'User-Agent': kUserAgent,
+        'Referer': '${config.baseUrl}/',
+      };
 
   Future<String> _get(String url, {CancelToken? cancel}) async {
     final now = DateTime.now();
@@ -206,6 +224,17 @@ class HtmlSource implements MangaSource {
     final sel = config.selectors;
     final itemSel = sel['listItem'];
     if (itemSel == null || itemSel.isEmpty) return [];
+    try {
+      return _parseListCustomInner(doc, pageUrl, sel, itemSel);
+    } catch (_) {
+      // محدد CSS فاسد في JSON مستورد لا يسقط المصدر كله:
+      // نرجع للمحلل العام.
+      return [];
+    }
+  }
+
+  List<MangaItem> _parseListCustomInner(Document doc, String pageUrl,
+      Map<String, String> sel, String itemSel) {
     final items = <MangaItem>[];
     final seen = <String>{};
     for (final el in doc.querySelectorAll(itemSel)) {
@@ -468,6 +497,18 @@ class HtmlSource implements MangaSource {
   List<ChapterItem> _parseChapters(Document doc, String mangaUrl) {
     final chapterSel = config.selectors['chapterLink'];
     if (chapterSel != null && chapterSel.isNotEmpty) {
+      try {
+        return _parseChaptersCustom(doc, mangaUrl, chapterSel);
+      } catch (_) {
+        // محدد فاسد: أكمل بالمحلل العام أسفل.
+      }
+    }
+    return _parseChaptersGeneric(doc, mangaUrl);
+  }
+
+  List<ChapterItem> _parseChaptersCustom(
+      Document doc, String mangaUrl, String chapterSel) {
+    {
       final seenC = <String>{};
       final out = <ChapterItem>[];
       for (final a in doc.querySelectorAll(chapterSel)) {
@@ -492,6 +533,10 @@ class HtmlSource implements MangaSource {
         return out;
       }
     }
+    return const [];
+  }
+
+  List<ChapterItem> _parseChaptersGeneric(Document doc, String mangaUrl) {
     final seen = <String>{};
     final chapters = <ChapterItem>[];
     final mangaPath = Uri.parse(mangaUrl).path;
@@ -586,8 +631,12 @@ class HtmlSource implements MangaSource {
     // 0) محدد صور مخصص من تعريف المصدر.
     final pageSel = config.selectors['pageImage'];
     if (pageSel != null && pageSel.isNotEmpty) {
-      for (final img in doc.querySelectorAll(pageSel)) {
-        add(_imgSrc(img, pageUrl));
+      try {
+        for (final img in doc.querySelectorAll(pageSel)) {
+          add(_imgSrc(img, pageUrl));
+        }
+      } catch (_) {
+        // محدد فاسد: أكمل بالحاويات المعروفة.
       }
       if (urls.isNotEmpty) return urls;
     }

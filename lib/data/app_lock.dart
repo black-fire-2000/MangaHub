@@ -11,6 +11,38 @@ class AppLockService {
   static const _pinSaltKey = 'lock_pin_salt';
   static const _recoveryHashKey = 'lock_recovery_hash';
   static const _recoverySaltKey = 'lock_recovery_salt';
+  static const _failCountKey = 'lock_fail_count';
+  static const _lockedUntilKey = 'lock_locked_until';
+
+  /// حد المحاولات (تدقيق v1.3.1): بعد 5 محاولات فاشلة قفل مؤقت
+  /// متصاعد 30ث ← دقيقة ← 5 دقائق، محفوظ على الجهاز حتى لا
+  /// يُتجاوز بإغلاق التطبيق. نجاح واحد يصفّر العداد.
+  static int lockoutSecondsFor(int failCount) {
+    if (failCount < 5) return 0;
+    if (failCount < 7) return 30;
+    if (failCount < 10) return 60;
+    return 300;
+  }
+
+  static Future<bool> _isLockedOut(SharedPreferences p) async {
+    final until = p.getInt(_lockedUntilKey) ?? 0;
+    return DateTime.now().millisecondsSinceEpoch < until;
+  }
+
+  static Future<void> _recordFailure(SharedPreferences p) async {
+    final fails = (p.getInt(_failCountKey) ?? 0) + 1;
+    await p.setInt(_failCountKey, fails);
+    final seconds = lockoutSecondsFor(fails);
+    if (seconds > 0) {
+      await p.setInt(_lockedUntilKey,
+          DateTime.now().millisecondsSinceEpoch + seconds * 1000);
+    }
+  }
+
+  static Future<void> _recordSuccess(SharedPreferences p) async {
+    await p.remove(_failCountKey);
+    await p.remove(_lockedUntilKey);
+  }
 
   static String _salt() {
     final r = Random.secure();
@@ -60,7 +92,14 @@ class AppLockService {
     final hash = p.getString(_pinHashKey) ?? '';
     final salt = p.getString(_pinSaltKey) ?? '';
     if (hash.isEmpty) return false;
-    return _constantTimeEquals(_hash(pin, salt), hash);
+    if (await _isLockedOut(p)) return false;
+    final ok = _constantTimeEquals(_hash(pin, salt), hash);
+    if (ok) {
+      await _recordSuccess(p);
+    } else {
+      await _recordFailure(p);
+    }
+    return ok;
   }
 
   static Future<bool> verifyRecoveryCode(String code) async {
@@ -68,8 +107,15 @@ class AppLockService {
     final hash = p.getString(_recoveryHashKey) ?? '';
     final salt = p.getString(_recoverySaltKey) ?? '';
     if (hash.isEmpty) return false;
-    return _constantTimeEquals(
+    if (await _isLockedOut(p)) return false;
+    final ok = _constantTimeEquals(
         _hash(normalizeRecoveryCode(code), salt), hash);
+    if (ok) {
+      await _recordSuccess(p);
+    } else {
+      await _recordFailure(p);
+    }
+    return ok;
   }
 
   /// بعد كود استرجاع صحيح: PIN جديد وكود استرجاع جديد، بلا فقدان بيانات.
@@ -87,6 +133,8 @@ class AppLockService {
     await p.remove(_pinSaltKey);
     await p.remove(_recoveryHashKey);
     await p.remove(_recoverySaltKey);
+    await p.remove(_failCountKey);
+    await p.remove(_lockedUntilKey);
   }
 
   static bool _constantTimeEquals(String a, String b) {

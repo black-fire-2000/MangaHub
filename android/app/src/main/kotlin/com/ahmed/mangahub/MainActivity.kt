@@ -24,6 +24,7 @@ import android.graphics.drawable.Icon
 import android.util.Base64
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -87,6 +88,17 @@ class MainActivity : FlutterFragmentActivity() {
                         call.argument<String>("title") ?: "مانجا هاب",
                         call.argument<String>("body") ?: ""))
                     "isWifi" -> result.success(isWifi())
+                    // كوكيز WebView كاملة بما فيها HttpOnly (مثل
+                    // cf_clearance) التي لا يراها document.cookie —
+                    // سبب حلقة «يحتاج تحقق» رغم نجاح التحقق بصريًا.
+                    "cookiesForUrl" -> {
+                        val url = call.argument<String>("url") ?: ""
+                        val cm = CookieManager.getInstance()
+                        cm.setAcceptCookie(true)
+                        cm.flush()
+                        result.success(
+                            if (url.isEmpty()) "" else cm.getCookie(url) ?: "")
+                    }
                     "biometricAvailable" -> result.success(biometricAvailable())
                     "authenticateBiometric" -> authenticateBiometric(
                         call.argument<String>("title") ?: "مانجا هاب", result)
@@ -151,9 +163,18 @@ class MainActivity : FlutterFragmentActivity() {
                         listTree(call.argument<String>("treeUri") ?: ""))
                     "openUrl" -> {
                         try {
-                            startActivity(Intent(Intent.ACTION_VIEW,
-                                Uri.parse(call.argument<String>("url") ?: "")))
-                            result.success(true)
+                            val uri = Uri.parse(
+                                call.argument<String>("url") ?: "")
+                            // http/https فقط: روابط الأعمال تأتي من
+                            // مصادر خارجية ولا تفتح مخططات نظام.
+                            if (uri.scheme != "http" &&
+                                uri.scheme != "https") {
+                                result.success(false)
+                            } else {
+                                startActivity(
+                                    Intent(Intent.ACTION_VIEW, uri))
+                                result.success(true)
+                            }
                         } catch (_: Exception) { result.success(false) }
                     }
                     "createShortcut" -> result.success(createShortcut(
@@ -271,6 +292,15 @@ class MainActivity : FlutterFragmentActivity() {
                     put(MediaStore.Downloads.RELATIVE_PATH, rel)
                     put(MediaStore.Downloads.IS_PENDING, 1)
                 }
+                // إعادة تنزيل نفس الفصل تستبدل الملف لا تكرره
+                // باسم «(1)» يتيمًا في مجلد التنزيلات.
+                try {
+                    contentResolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        MediaStore.Downloads.DISPLAY_NAME + "=? AND " +
+                            MediaStore.Downloads.RELATIVE_PATH + "=?",
+                        arrayOf(name, rel + "/"))
+                } catch (_: Exception) {}
                 val uri = contentResolver.insert(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 if (uri == null) null else {

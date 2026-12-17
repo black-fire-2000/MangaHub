@@ -19,7 +19,9 @@ import '../main.dart' show dbProvider;
 import '../sources/engine.dart';
 import '../sources/source.dart';
 import '../sources/sources_store.dart';
+import 'cover_palette.dart';
 import 'features_ui.dart';
+import 'similar_search.dart';
 import 'playlists_ui.dart';
 import 'reader.dart';
 import 'screens.dart' show CaptchaScreen, SourceBrowseScreen, openDetail;
@@ -46,6 +48,24 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   final Set<String> _selected = {};
   final Map<String, double> _downloadProgress = {};
   static int _activeDownloads = 0;
+  CoverPalette? _palette;
+  String? _paletteCover;
+
+  /// لون التمييز الحالي: من الغلاف إن استُخرج، وإلا الهوية الزرقاء.
+  Color get _accent => _palette?.accent ?? calmBlue;
+  Color get _onAccent => _palette?.onAccent ?? Colors.white;
+
+  void _loadPalette() {
+    final cover = _item.coverUrl;
+    if (cover == _paletteCover) return;
+    _paletteCover = cover;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    coverPaletteFor(cover, dark).then((palette) {
+      if (mounted && _paletteCover == cover) {
+        setState(() => _palette = palette);
+      }
+    });
+  }
 
   bool get _isLocal => widget.item.sourceId == LocalImport.sourceId;
   MangaItem get _item {
@@ -56,6 +76,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadPalette();
+    });
     _load();
   }
 
@@ -72,6 +95,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       }
       if (!mounted) return;
       setState(() => _details = d);
+      _loadPalette();
       final knownBefore =
           ref.read(settingsProvider).knownChapters[d.item.key] ?? 0;
       ref
@@ -120,17 +144,18 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (!fav) await db.ensureDefaultCategories();
   }
 
-  Future<void> _download(ChapterItem chapter) async {
-    if (_isLocal) return;
+  Future<bool> _download(ChapterItem chapter) async {
+    if (_isLocal) return false;
+    if (_downloadProgress.containsKey(chapter.url)) return false;
     final settings = ref.read(settingsProvider);
     final s = S(settings.arabic);
     if (settings.downloadWifiOnly && !await SystemBridge.isWifi()) {
       _snack(s.ar ? 'التحميل عبر واي فاي فقط مفعّل' : 'Wi-Fi-only downloads are on');
-      return;
+      return false;
     }
-    while (_activeDownloads >= settings.maxDownloads) {
+    while (_activeDownloads >= settings.maxDownloads.clamp(1, 8)) {
       await Future<void>.delayed(const Duration(milliseconds: 400));
-      if (!mounted) return;
+      if (!mounted) return false;
     }
     final engine = ref.read(engineProvider);
     final db = ref.read(dbProvider);
@@ -158,9 +183,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           title: item.title, coverUrl: item.coverUrl);
       await db.setDownloadPath(
           item.key, chapter.url, chapter.title, chapter.number, path);
+      return true;
     } catch (e) {
       ErrorLog.log('download ${item.title}: $e');
       _snack(s.ar ? 'تعذر تنزيل فصل' : 'A chapter failed to download');
+      return false;
     } finally {
       _activeDownloads--;
       if (mounted) setState(() => _downloadProgress.remove(chapter.url));
@@ -193,7 +220,10 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (!mounted) return;
     if (history != null) {
       final match =
-          chapters.where((c) => c.url == history.chapterUrl).firstOrNull;
+          chapters.where((c) => c.url == history.chapterUrl).firstOrNull ??
+              chapters
+                  .where((c) => c.number == history.chapterNumber)
+                  .firstOrNull;
       if (match != null) {
         _openReader(match, startPage: history.lastPage);
         return;
@@ -322,11 +352,15 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     _snack(s.ar
         ? 'بدأ تنزيل ${targets.length} فصل'
         : 'Downloading ${targets.length} chapters');
-    for (final ch in targets) {
-      if (!mounted) return;
-      await _download(ch);
-    }
-    _snack(s.ar ? 'اكتمل التنزيل' : 'Download complete');
+    // توازٍ فعلي بحد maxDownloads (داخل _download) لا تتابع كامل.
+    final results = await Future.wait(targets.map(_download));
+    if (!mounted) return;
+    final ok = results.where((r) => r).length;
+    _snack(ok == targets.length
+        ? (s.ar ? 'اكتمل التنزيل' : 'Download complete')
+        : (s.ar
+            ? 'اكتمل $ok من ${targets.length} فصل — الباقي تعذّر'
+            : 'Downloaded $ok of ${targets.length} chapters'));
   }
 
   Future<void> _editTitle() async {
@@ -372,10 +406,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       case 'edit':
         await _editTitle();
       case 'similar':
-        final genres = _item.genres;
-        _searchInSource(genres.isNotEmpty
-            ? genres.first
-            : _item.title.split(' ').take(2).join(' '));
+        // بحث باسم العمل في كل المصادر المفعّلة، لا مصدره وحده.
+        await Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => SimilarSearchScreen(item: _item)));
       case 'alternatives':
       case 'replace':
         if (!_isLocal) await showTransferSheet(context, ref, _item);
@@ -430,7 +465,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                       rating >= i
                           ? Icons.star_rounded
                           : Icons.star_border_rounded,
-                      color: calmBlue,
+                      color: _accent,
                       size: 34),
                   onPressed: () => setLocal(() => rating = i.toDouble()),
                 ),
@@ -601,65 +636,228 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         sourceConfigById(ref.watch(userSourcesProvider), item.sourceId);
     final chapters = _details?.chapters ?? const <ChapterItem>[];
     final visible = _visibleChapters;
-    return Scaffold(
-      body: GlowBackground(
-        child: SafeArea(
-          bottom: false,
-          child: _error != null
-              ? _errorBody(s, item)
-              : CustomScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(child: _topBar(s, config)),
-                    SliverToBoxAdapter(child: _header(s, db, item)),
-                    SliverToBoxAdapter(child: _infoCard(s, config, item)),
-                    if (item.description != null &&
-                        item.description!.isNotEmpty)
-                      SliverToBoxAdapter(child: _description(s, item)),
-                    if (item.genres.isNotEmpty)
-                      SliverToBoxAdapter(child: _genres(item)),
-                    if ((_details?.related ?? const []).isNotEmpty)
-                      SliverToBoxAdapter(child: _related(s)),
-                    SliverToBoxAdapter(child: _chaptersHeader(s, chapters)),
-                    if (_details == null)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(40),
-                          child: Center(
-                              child: CircularProgressIndicator(
-                                  color: calmBlue)),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final palette = _palette ?? CoverPalette.fallback(dark);
+    // تياران واحدان للصفحة كلها بدل تيار لكل صف فصل (أداء).
+    return StreamBuilder<List<MangaRow>>(
+      stream: db.watchAllManga(),
+      builder: (context, mangaSnap) {
+        final fav = (mangaSnap.data ?? [])
+            .any((r) => r.key == item.key && r.favourite);
+        return StreamBuilder<List<ChapterRow>>(
+          stream: db.watchDownloaded(),
+          builder: (context, dlSnap) {
+            final downloadedKeys = {
+              for (final r in dlSnap.data ?? const <ChapterRow>[])
+                if (r.mangaKey == item.key) r.url
+            };
+            return Scaffold(
+              body: AnimatedContainer(
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.7, -1.0),
+                    radius: 1.7,
+                    colors: [
+                      palette.backgroundTop,
+                      palette.backgroundBottom
+                    ],
+                  ),
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: _error != null
+                      ? _errorBody(s, item)
+                      : CustomScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          slivers: [
+                            SliverToBoxAdapter(
+                                child: _topBar(s, config)),
+                            SliverToBoxAdapter(
+                                child: _header(s, db, item, fav)),
+                            SliverToBoxAdapter(
+                                child: _continueCard(s, db, item)),
+                            SliverToBoxAdapter(
+                                child: _infoCard(s, config, item)),
+                            if (item.description != null &&
+                                item.description!.isNotEmpty)
+                              SliverToBoxAdapter(
+                                  child: _description(s, item)),
+                            if (item.genres.isNotEmpty)
+                              SliverToBoxAdapter(child: _genres(item)),
+                            if ((_details?.related ?? const [])
+                                .isNotEmpty)
+                              SliverToBoxAdapter(child: _related(s)),
+                            SliverToBoxAdapter(
+                                child: _chaptersHeader(s, chapters)),
+                            if (_details == null)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(40),
+                                  child: Center(
+                                      child: CircularProgressIndicator(
+                                          color: _accent)),
+                                ),
+                              )
+                            else if (_grid)
+                              SliverPadding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                                sliver: SliverGrid.builder(
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 4,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
+                                    childAspectRatio: 1.5,
+                                  ),
+                                  itemCount: visible.length,
+                                  itemBuilder: (context, i) =>
+                                      _chapterTile(visible[i]),
+                                ),
+                              )
+                            else
+                              SliverList.builder(
+                                itemCount: visible.length,
+                                itemBuilder: (context, i) =>
+                                    _chapterRow(s, item, visible[i],
+                                        downloadedKeys
+                                            .contains(visible[i].url)),
+                              ),
+                            const SliverToBoxAdapter(
+                                child: SizedBox(height: 110)),
+                          ],
                         ),
-                      )
-                    else if (_grid)
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        sliver: SliverGrid.builder(
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                            childAspectRatio: 1.5,
-                          ),
-                          itemCount: visible.length,
-                          itemBuilder: (context, i) =>
-                              _chapterTile(visible[i]),
-                        ),
-                      )
-                    else
-                      SliverList.builder(
-                        itemCount: visible.length,
-                        itemBuilder: (context, i) =>
-                            _chapterRow(s, db, item, visible[i]),
-                      ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                ),
+              ),
+              bottomNavigationBar: _details == null || _error != null
+                  ? null
+                  : _bottomBar(s, item, fav),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// بطاقة «الإكمال من حيث توقفت» البارزة: الفصل والصفحة ونسبة
+  /// التقدم، وضغطة تنقل مباشرة لموضع التوقف. تظهر فقط عند وجود
+  /// تقدم قراءة فعلي لهذا العمل.
+  Widget _continueCard(S s, AppDb db, MangaItem item) {
+    if (_details == null) return const SizedBox.shrink();
+    return StreamBuilder<List<HistoryRow>>(
+      stream: db.watchHistory(),
+      builder: (context, snap) {
+        final history = (snap.data ?? [])
+            .where((h) => h.mangaKey == item.key)
+            .firstOrNull;
+        if (history == null) return const SizedBox.shrink();
+        final chapters = _details!.chapters;
+        final match =
+            chapters.where((c) => c.url == history.chapterUrl).firstOrNull ??
+                chapters
+                    .where((c) => c.number == history.chapterNumber)
+                    .firstOrNull;
+        final chapterLabel = history.chapterNumber % 1 == 0
+            ? history.chapterNumber.toStringAsFixed(0)
+            : history.chapterNumber.toString();
+        final pageProgress = history.totalPages > 0
+            ? ((history.lastPage + 1) / history.totalPages)
+                .clamp(0.0, 1.0)
+            : null;
+        // نسبة عامة: موضع الفصل الحالي من كل الفصول.
+        final overall = chapters.isEmpty || match == null
+            ? null
+            : ((chapters.length -
+                        chapters.indexWhere((c) => c.url == match.url)) /
+                    chapters.length)
+                .clamp(0.0, 1.0);
+        final percent = pageProgress ?? overall;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+          child: Pressable(
+            onTap: match == null
+                ? _read
+                : () => _openReader(match, startPage: history.lastPage),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 18, vertical: 16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
+                  colors: [
+                    _accent,
+                    _accent.withValues(alpha: 0.72),
                   ],
                 ),
-        ),
-      ),
-      bottomNavigationBar: _details == null || _error != null
-          ? null
-          : _bottomBar(s, db, item),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: _accent.withValues(alpha: 0.35),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Row(children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: _onAccent.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.play_arrow_rounded,
+                      color: _onAccent, size: 30),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            s.ar
+                                ? 'الإكمال من حيث توقفت'
+                                : 'Continue where you left off',
+                            style: TextStyle(
+                                color: _onAccent,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.ar
+                              ? 'فصل $chapterLabel — صفحة ${history.lastPage + 1}${history.totalPages > 0 ? ' من ${history.totalPages}' : ''}${percent != null ? ' • ${(percent * 100).round()}٪' : ''}'
+                              : 'Chapter $chapterLabel — page ${history.lastPage + 1}${history.totalPages > 0 ? ' of ${history.totalPages}' : ''}${percent != null ? ' • ${(percent * 100).round()}%' : ''}',
+                          style: TextStyle(
+                              color: _onAccent.withValues(alpha: 0.85),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        if (percent != null) ...[
+                          const SizedBox(height: 9),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: percent,
+                              minHeight: 6,
+                              backgroundColor:
+                                  _onAccent.withValues(alpha: 0.25),
+                              valueColor:
+                                  AlwaysStoppedAnimation(_onAccent),
+                            ),
+                          ),
+                        ],
+                      ]),
+                ),
+                Icon(Icons.arrow_forward_ios_rounded,
+                    color: _onAccent.withValues(alpha: 0.8), size: 18),
+              ]),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -698,7 +896,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               padding:
                   const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
               decoration: BoxDecoration(
-                  color: calmBlue, borderRadius: BorderRadius.circular(999)),
+                  color: _accent, borderRadius: BorderRadius.circular(999)),
               child: Text(s.verify,
                   style: const TextStyle(
                       color: Colors.white, fontWeight: FontWeight.w700)),
@@ -776,7 +974,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     );
   }
 
-  Widget _header(S s, AppDb db, MangaItem item) {
+  Widget _header(S s, AppDb db, MangaItem item, bool fav) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -800,20 +998,15 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                     style: const TextStyle(
                         fontSize: 21, fontWeight: FontWeight.w800, height: 1.3)),
                 const SizedBox(height: 12),
-                StreamBuilder<List<MangaRow>>(
-                  stream: db.watchAllManga(),
-                  builder: (context, snap) {
-                    final fav = (snap.data ?? [])
-                        .any((r) => r.key == item.key && r.favourite);
-                    return Pressable(
+                Pressable(
                       onTap: () => _toggleFavourite(fav),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(
                           color: fav
-                              ? calmBlue
-                              : calmBlue.withValues(alpha: 0.14),
+                              ? _accent
+                              : _accent.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -822,18 +1015,16 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                                   ? Icons.favorite_rounded
                                   : Icons.favorite_border_rounded,
                               size: 18,
-                              color: fav ? Colors.white : calmBlue),
+                              color: fav ? _onAccent : _accent),
                           const SizedBox(width: 7),
                           Text(fav ? s.removeFav : s.addFav,
                               style: TextStyle(
-                                  color: fav ? Colors.white : calmBlue,
+                                  color: fav ? _onAccent : _accent,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5)),
                         ]),
                       ),
-                    );
-                  },
-                ),
+                    ),
                 const SizedBox(height: 10),
                 _categoryChips(s, db, item),
               ]),
@@ -870,20 +1061,20 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                           horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
                         color: inside
-                            ? calmBlue
-                            : calmBlue.withValues(alpha: 0.12),
+                            ? _accent
+                            : _accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(inside ? Icons.check_rounded : Icons.add_rounded,
                             size: 15,
-                            color: inside ? Colors.white : calmBlue),
+                            color: inside ? _onAccent : _accent),
                         const SizedBox(width: 4),
                         Text(c.name,
                             style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: inside ? Colors.white : calmBlue)),
+                                color: inside ? _onAccent : _accent)),
                       ]),
                     ),
                   );
@@ -939,7 +1130,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                             : (item.rating! >= i - 0.5
                                 ? Icons.star_half_rounded
                                 : Icons.star_border_rounded),
-                        size: 19, color: calmBlue),
+                        size: 19, color: _accent),
                   const SizedBox(width: 6),
                   Text(item.rating!.toStringAsFixed(1)),
                 ])),
@@ -972,7 +1163,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                                       ? Icons.star_rounded
                                       : Icons.star_border_rounded,
                                   size: 19,
-                                  color: calmBlue),
+                                  color: _accent),
                           ]),
                         if (rowData.personalReview.isNotEmpty)
                           Text(rowData.personalReview,
@@ -1059,7 +1250,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                border: Border.all(color: calmBlue.withValues(alpha: 0.5)),
+                border: Border.all(color: _accent.withValues(alpha: 0.5)),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(g,
@@ -1174,7 +1365,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                     ? 'ابحث أو اقفز لرقم فصل…'
                     : 'Search or jump to chapter…',
                 border: InputBorder.none,
-                icon: Icon(Icons.search_rounded, color: calmBlue),
+                icon: Icon(Icons.search_rounded, color: _accent),
               ),
             ),
           ),
@@ -1231,8 +1422,8 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
-              ? calmBlue
-              : calmBlue.withValues(alpha: 0.12),
+              ? _accent
+              : _accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
@@ -1241,12 +1432,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                 : ch.number.toString(),
             style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : calmBlue)),
+                color: selected ? _onAccent : _accent)),
       ),
     );
   }
 
-  Widget _chapterRow(S s, AppDb db, MangaItem item, ChapterItem ch) {
+  Widget _chapterRow(S s, MangaItem item, ChapterItem ch, bool done) {
     final selected = _selected.contains(ch.url);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -1257,7 +1448,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           if (selected)
             Padding(
               padding: EdgeInsetsDirectional.only(end: 10),
-              child: Icon(Icons.check_circle_rounded, color: calmBlue),
+              child: Icon(Icons.check_circle_rounded, color: _accent),
             ),
           Expanded(
             child: Pressable(
@@ -1286,36 +1477,31 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
             ),
           ),
           if (!_isLocal)
-            StreamBuilder<List<ChapterRow>>(
-              stream: db.watchDownloaded(),
-              builder: (context, snap) {
-                final done = (snap.data ?? [])
-                    .any((r) => r.mangaKey == item.key && r.url == ch.url);
-                final prog = _downloadProgress[ch.url];
-                if (prog != null) {
-                  return SizedBox(
-                    width: 22, height: 22,
-                    child: CircularProgressIndicator(
-                        value: prog, strokeWidth: 2.4, color: calmBlue),
-                  );
-                }
-                return IconButton(
-                  icon: Icon(
-                      done
-                          ? Icons.download_done_rounded
-                          : Icons.download_rounded,
-                      color: calmBlue, size: 21),
-                  tooltip: s.download,
-                  onPressed: done ? null : () => _download(ch),
+            Builder(builder: (context) {
+              final prog = _downloadProgress[ch.url];
+              if (prog != null) {
+                return SizedBox(
+                  width: 22, height: 22,
+                  child: CircularProgressIndicator(
+                      value: prog, strokeWidth: 2.4, color: _accent),
                 );
-              },
-            ),
+              }
+              return IconButton(
+                icon: Icon(
+                    done
+                        ? Icons.download_done_rounded
+                        : Icons.download_rounded,
+                    color: _accent, size: 21),
+                tooltip: s.download,
+                onPressed: done ? null : () => _download(ch),
+              );
+            }),
         ]),
       ),
     );
   }
 
-  Widget _bottomBar(S s, AppDb db, MangaItem item) {
+  Widget _bottomBar(S s, MangaItem item, bool fav) {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -1330,20 +1516,13 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               tooltip: s.ar ? 'عرض شبكي/قائمة' : 'Grid/list',
               onPressed: () => setState(() => _grid = !_grid),
             ),
-            StreamBuilder<List<MangaRow>>(
-              stream: db.watchAllManga(),
-              builder: (context, snap) {
-                final fav = (snap.data ?? [])
-                    .any((r) => r.key == item.key && r.favourite);
-                return IconButton(
+            IconButton(
                   icon: Icon(fav
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded),
-                  color: calmBlue,
+                  color: _accent,
                   tooltip: s.favourites,
                   onPressed: () => _toggleFavourite(fav),
-                );
-              },
             ),
             const Spacer(),
             Pressable(
@@ -1352,11 +1531,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 34, vertical: 13),
                 decoration: BoxDecoration(
-                    color: calmBlue,
+                    color: _accent,
                     borderRadius: BorderRadius.circular(999)),
                 child: Text(s.ar ? 'إقرأ' : 'Read',
-                    style: const TextStyle(
-                        color: Colors.white,
+                    style: TextStyle(
+                        color: _onAccent,
                         fontWeight: FontWeight.w800,
                         fontSize: 16)),
               ),

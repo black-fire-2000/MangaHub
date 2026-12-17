@@ -124,7 +124,7 @@ class UserSourcesNotifier extends Notifier<List<SourceConfig>> {
     return summary;
   }
 
-  /// استبدال كامل (من مزامنة سحابية اختيارية).
+  /// استبدال كامل (من تحديث مصادر GitHub).
   void replaceAll(List<SourceConfig> sources) {
     state = sources;
     _save();

@@ -10,7 +10,7 @@ import 'package:mangahub/data/local_import.dart';
 import 'dart:convert';
 
 import 'package:mangahub/core/models.dart';
-import 'package:mangahub/data/cloud.dart';
+import 'package:mangahub/sources/github_sources.dart';
 import 'package:mangahub/data/import_other.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mangahub/sources/html_source.dart';
@@ -154,12 +154,12 @@ void main() {
         throwsA(isA<SourceFailure>().having((e) => e.captcha, 'captcha', true)));
   });
 
-  group('تدفق رابط الموقع ← قاعدة البيانات', () {
+  group('تدفق رابط الموقع ← ملف مصادر GitHub', () {
     test('normalizeDomain يوحّد النطاق', () {
-      expect(CloudService.normalizeDomain('https://www.Example.com/x'),
+      expect(normalizeDomain('https://www.Example.com/x'),
           'example.com');
-      expect(CloudService.normalizeDomain('example.com'), 'example.com');
-      expect(CloudService.normalizeDomain('https://ar.site.org/'),
+      expect(normalizeDomain('example.com'), 'example.com');
+      expect(normalizeDomain('https://ar.site.org/'),
           'ar.site.org');
     });
 
@@ -170,21 +170,21 @@ void main() {
         selectors: {'chapterLink': '.wp-manga-chapter a'},
       );
       SharedPreferences.setMockInitialValues({
-        'cloudCatalogCache': jsonEncode({
+        'githubSourcesCacheJson': jsonEncode({
           'schemaVersion': 1,
           'sources': [cfg.toJson()],
         }),
       });
-      final found = await CloudService.lookupSourceByUrl(
-          const CloudConfig(), 'https://www.example.com/manga/foo');
+      final found = await GithubSourcesService.lookupByUrl(
+          Dio(), 'https://www.example.com/manga/foo');
       expect(found?.id, 'x');
       expect(found?.selectors['chapterLink'], '.wp-manga-chapter a');
     });
 
     test('موقع غير موجود = null صريح بلا تخمين', () async {
       SharedPreferences.setMockInitialValues({});
-      final found = await CloudService.lookupSourceByUrl(
-          const CloudConfig(), 'https://unknown-site.example');
+      final found = await GithubSourcesService.lookupByUrl(
+          Dio(), 'https://unknown-site.example');
       expect(found, isNull);
     });
   });

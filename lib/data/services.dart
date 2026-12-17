@@ -24,6 +24,17 @@ class SystemBridge {
     }
   }
 
+  /// كوكيز WebView الأصلية لرابط (تشمل HttpOnly مثل cf_clearance).
+  static Future<String> cookiesForUrl(String url) async {
+    try {
+      return await _ch.invokeMethod<String>(
+              'cookiesForUrl', {'url': url}) ??
+          '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   static Future<bool> isWifi() async {
     try {
       return await _ch.invokeMethod<bool>('isWifi') ?? false;
@@ -483,6 +494,9 @@ class BackupService {
             'mangaKey': c.mangaKey, 'url': c.url, 'title': c.title,
             'number': c.number, 'read': c.read, 'lastPage': c.lastPage,
             'totalPages': c.totalPages, 'readAt': c.readAt,
+            // مسار التنزيل يعود مع الاستعادة على نفس الجهاز؛ على
+            // جهاز جديد الملف غير موجود فيُعامل كغير منزّل عند الفتح.
+            'downloadPath': c.downloadPath,
           }
       ],
       'history': [
@@ -574,6 +588,7 @@ class BackupService {
               lastPage: Value((j['lastPage'] as num?)?.toInt() ?? 0),
               totalPages: Value((j['totalPages'] as num?)?.toInt() ?? 0),
               readAt: Value((j['readAt'] as num?)?.toInt() ?? 0),
+              downloadPath: Value(j['downloadPath'] as String?),
             ));
       }
       for (final d in (data['readingDays'] as List?) ?? []) {

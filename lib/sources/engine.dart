@@ -29,11 +29,15 @@ class SourceEngine {
   SourceEngine(this.dio, this.settings, this.userSources, this.onHealth);
 
   MangaSource source(SourceConfig c) {
+    // مفتاح الكاش يشمل الكوكي: بعد تحقق ناجح تتغير الكوكي فتُبنى
+    // نسخة جديدة بلا تهدئة captcha القديمة — وإلا بقي المصدر
+    // «يحتاج تحقق» دقيقتين رغم نجاح التحقق.
+    final cookie = settings.sourceCookies[c.id] ?? '';
     return _cache.putIfAbsent(
-        c.id,
+        '${c.id}|${cookie.hashCode}',
         () => c.engine == SourceEngineType.api
-            ? ApiSource(c, dio)
-            : HtmlSource(c, dio, cookie: settings.sourceCookies[c.id]));
+            ? ApiSource(c, dio, cookie: cookie)
+            : HtmlSource(c, dio, cookie: cookie));
   }
 
   MangaSource byId(String id) {
@@ -111,7 +115,9 @@ Future<List<(String, int)>> checkNewChapters(
       final item = MangaItem(
           sourceId: row.sourceId, url: row.url, title: row.title,
           coverUrl: row.coverUrl);
-      final details = await engine.details(item);
+      final details = await engine
+          .details(item)
+          .timeout(const Duration(seconds: 30));
       final count = details.chapters.length;
       final known = settings.knownChapters[row.key];
       if (known != null && count > known) {
@@ -125,4 +131,74 @@ Future<List<(String, int)>> checkNewChapters(
   notifier.update((s) => s.copyWith(
       lastNewChaptersCheck: DateTime.now().millisecondsSinceEpoch));
   return found;
+}
+
+/// نتيجة بحث «متشابه» في مصدر واحد: نتائج أو سبب فشل صريح،
+/// حتى لا يُسقط فشل مصدر بقية المصادر.
+class SimilarGroup {
+  final SourceConfig config;
+  final List<MangaItem> items;
+  final String? failure; // captcha | down | timeout
+  const SimilarGroup(this.config, this.items, {this.failure});
+  bool get failed => failure != null;
+}
+
+/// ترتيب نتائج مصدر: التطابق التام للعنوان أولًا ثم الاحتواء.
+/// دالة نقية قابلة للاختبار.
+List<MangaItem> rankSimilar(List<MangaItem> items, String title,
+    {String? excludeKey}) {
+  final q = title.trim().toLowerCase();
+  int score(MangaItem it) {
+    final t = it.title.trim().toLowerCase();
+    if (t == q) return 0;
+    if (t.contains(q) || q.contains(t)) return 1;
+    return 2;
+  }
+
+  final out = items.where((it) => it.key != excludeKey).toList()
+    ..sort((a, b) => score(a).compareTo(score(b)));
+  return out;
+}
+
+extension SimilarSearch on SourceEngine {
+  /// «البحث عن متشابه»: يبحث باسم العمل في كل المصادر المفعّلة
+  /// (لا مصدر العمل وحده) بتوازٍ محدود ومهلة لكل مصدر، ويبث
+  /// كل مجموعة فور وصولها. فشل مصدر يُسجَّل ولا يوقف الباقي.
+  Stream<SimilarGroup> searchSimilarAll(
+    String title, {
+    String? excludeKey,
+    int concurrency = 4,
+    Duration perSourceTimeout = const Duration(seconds: 20),
+  }) async* {
+    final sources = userSources.where((c) => c.enabled).toList();
+    if (sources.isEmpty) return;
+    Future<SimilarGroup> runOne(SourceConfig config) async {
+      try {
+        final items =
+            await searchIn(config, title).timeout(perSourceTimeout);
+        return SimilarGroup(
+            config, rankSimilar(items, title, excludeKey: excludeKey));
+      } on SourceFailure catch (e) {
+        return SimilarGroup(config, const [],
+            failure: e.captcha ? 'captcha' : 'down');
+      } catch (e) {
+        final timeout = e.toString().contains('TimeoutException');
+        return SimilarGroup(config, const [],
+            failure: timeout ? 'timeout' : 'down');
+      }
+    }
+
+    var next = 0;
+    // كل مستقبل يغلّف نتيجته بهويته حتى نعرف أيّها انتهى.
+    final pending = <int, Future<(int, SimilarGroup)>>{};
+    while (next < sources.length || pending.isNotEmpty) {
+      while (next < sources.length && pending.length < concurrency) {
+        final i = next++;
+        pending[i] = runOne(sources[i]).then((g) => (i, g));
+      }
+      final (doneIndex, group) = await Future.any(pending.values);
+      pending.remove(doneIndex);
+      yield group;
+    }
+  }
 }
