@@ -1,0 +1,364 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/models.dart';
+import '../sources/source.dart';
+
+/// لون التمييز الحالي — يختاره المستخدم من الإعدادات (الافتراضي أزرق هادئ).
+Color calmBlue = const Color(0xFF0A84FF);
+Color calmBlueLight = const Color(0xFF007AFF);
+
+const accentPalette = <(String, Color, Color)>[
+  ('أزرق هادئ', Color(0xFF0A84FF), Color(0xFF007AFF)),
+  ('سماوي', Color(0xFF32ADE6), Color(0xFF0091D9)),
+  ('أخضر', Color(0xFF30D158), Color(0xFF1FA84A)),
+  ('برتقالي', Color(0xFFFF9F0A), Color(0xFFF08A00)),
+  ('وردي', Color(0xFFFF375F), Color(0xFFE0234E)),
+  ('بنفسجي', Color(0xFFBF5AF2), Color(0xFF9D3FD1)),
+];
+
+void applyAccent(int index) {
+  final entry = accentPalette[index.clamp(0, accentPalette.length - 1)];
+  calmBlue = entry.$2;
+  calmBlueLight = entry.$3;
+}
+
+/// سطح زجاجي: ضبابية خلفية + صبغة + حد شعري + إبراز علوي.
+/// بديل معتم عند تقليل الشفافية.
+class Glass extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry? padding;
+  const Glass({super.key, required this.child, this.radius = 28, this.padding});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final tint = dark
+        ? Colors.white.withValues(alpha: reduce ? 0.14 : 0.10)
+        : Colors.white.withValues(alpha: reduce ? 0.92 : 0.68);
+    final content = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+            color: Colors.white.withValues(alpha: dark ? 0.16 : 0.55),
+            width: 0.7),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? 0.35 : 0.12),
+              blurRadius: 24, offset: const Offset(0, 8)),
+        ],
+      ),
+      child: child,
+    );
+    if (reduce) {
+      return ClipRRect(borderRadius: BorderRadius.circular(radius), child: content);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: content,
+      ),
+    );
+  }
+}
+
+/// ضغطة آيفون: تصغير 0.97 بنابض، بدون Ripple.
+class Pressable extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  const Pressable({super.key, required this.child, this.onTap, this.onLongPress});
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 320));
+  late final Animation<double> _scale = Tween(begin: 1.0, end: 0.97)
+      .animate(CurvedAnimation(parent: _c, curve: Curves.easeOutCubic));
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _c.animateTo(1,
+          duration: const Duration(milliseconds: 110), curve: Curves.easeOut),
+      onTapUp: (_) {
+        _c.animateBack(0,
+            duration: const Duration(milliseconds: 340),
+            curve: Curves.elasticOut);
+        widget.onTap?.call();
+      },
+      onLongPress: widget.onLongPress,
+      onTapCancel: () => _c.animateBack(0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.elasticOut),
+      child: ScaleTransition(scale: _scale, child: widget.child),
+    );
+  }
+}
+
+/// دخول بطاقات متدرج (stagger) بانزلاق + تلاشي بنابض.
+class StaggerIn extends StatefulWidget {
+  final int index;
+  final Widget child;
+  const StaggerIn({super.key, required this.index, required this.child});
+  @override
+  State<StaggerIn> createState() => _StaggerInState();
+}
+
+class _StaggerInState extends State<StaggerIn>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 520));
+  @override
+  void initState() {
+    super.initState();
+    final delay = Duration(milliseconds: (widget.index % 12) * 45);
+    Future.delayed(delay, () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) return widget.child;
+    final curve = CurvedAnimation(parent: _c, curve: Curves.easeOutBack);
+    return FadeTransition(
+      opacity: curve,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.08), end: Offset.zero)
+            .animate(curve),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class CoverImage extends StatelessWidget {
+  final String? url;
+  final String? referer;
+  final double? width;
+  const CoverImage({super.key, this.url, this.referer, this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final placeholder = Container(
+      color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFE9EDF3),
+      alignment: Alignment.center,
+      child: Icon(Icons.menu_book_rounded,
+          color: calmBlue.withValues(alpha: 0.55), size: 34),
+    );
+    if (url == null || url!.isEmpty) return placeholder;
+    if (!url!.startsWith('http')) {
+      return Image.file(File(url!), fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => placeholder);
+    }
+    final dpr = MediaQuery.of(context).devicePixelRatio;
+    return CachedNetworkImage(
+      imageUrl: url!,
+      httpHeaders: {
+        'User-Agent':
+            'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36',
+        'Referer': ?referer,
+      },
+      memCacheWidth: width == null ? 480 : (width! * dpr).round(),
+      fit: BoxFit.cover,
+      placeholder: (_, _) => placeholder,
+      errorWidget: (_, _, _) => placeholder,
+    );
+  }
+}
+
+class MangaCard extends StatelessWidget {
+  final MangaItem item;
+  final VoidCallback onTap;
+  final String? badge;
+  final double? progress; // 0..1
+  const MangaCard({super.key, required this.item, required this.onTap,
+      this.badge, this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Pressable(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CoverImage(url: item.coverUrl, referer: item.url),
+                  if (badge != null)
+                    PositionedDirectional(
+                      top: 8, start: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: calmBlue.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(badge!,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 11,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  if (progress != null)
+                    PositionedDirectional(
+                      start: 0, end: 0, bottom: 0,
+                      child: LinearProgressIndicator(
+                        value: progress!.clamp(0, 1),
+                        minHeight: 4,
+                        backgroundColor: Colors.black38,
+                        valueColor:
+                            AlwaysStoppedAnimation(calmBlue),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(item.title,
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 13.5, height: 1.25,
+                  fontWeight: FontWeight.w600,
+                  color: dark ? Colors.white : const Color(0xFF111318))),
+          if (item.latestChapter != null && item.latestChapter!.isNotEmpty)
+            Text(item.latestChapter!,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: dark ? Colors.white60 : Colors.black54)),
+        ],
+      ),
+    );
+  }
+}
+
+/// خلفية توهّج زرقاء هادئة خلف الزجاج.
+class GlowBackground extends StatelessWidget {
+  final Widget child;
+  const GlowBackground({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(-0.7, -1.0),
+          radius: 1.6,
+          colors: dark
+              ? [const Color(0xFF0B2A4A), const Color(0xFF05070C)]
+              : [const Color(0xFFDCEEFF), const Color(0xFFF2F2F7)],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const EmptyState({super.key, required this.icon, required this.text});
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 52, color: calmBlue.withValues(alpha: 0.6)),
+          const SizedBox(height: 14),
+          Text(text, textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, height: 1.5)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// أيقونة المصدر الحقيقية (favicon الموقع) مع بديل حرفي ملوّن عند الفشل.
+class SourceIcon extends StatelessWidget {
+  final SourceConfig config;
+  final double size;
+  const SourceIcon({super.key, required this.config, this.size = 54});
+
+  static const _palette = [
+    Color(0xFF0A84FF), Color(0xFF64D2FF), Color(0xFF30D158),
+    Color(0xFFFF9F0A), Color(0xFFFF453A), Color(0xFFBF5AF2),
+    Color(0xFFFF375F), Color(0xFF5E5CE6), Color(0xFFAC8E68),
+    Color(0xFFFFD60A),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final host = Uri.parse(config.baseUrl).host;
+    final color = _palette[config.id.hashCode.abs() % _palette.length];
+    final fallback = Container(
+      width: size, height: size,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [color, color.withValues(alpha: 0.55)],
+        ),
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        config.name.characters.first,
+        style: TextStyle(
+            color: Colors.white, fontSize: size * 0.42,
+            fontWeight: FontWeight.w800),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: CachedNetworkImage(
+        imageUrl: config.iconUrl ??
+            'https://www.google.com/s2/favicons?domain=$host&sz=128',
+        width: size, height: size, fit: BoxFit.cover,
+        placeholder: (_, _) => fallback,
+        errorWidget: (_, _, _) => fallback,
+      ),
+    );
+  }
+}
+
+/// إعداد مصدر بالمعرف من مصادر المستخدم.
+SourceConfig? sourceConfigById(List<SourceConfig> sources, String id) {
+  for (final c in sources) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
