@@ -88,6 +88,9 @@ class MainActivity : FlutterFragmentActivity() {
                     "notify" -> result.success(notify(
                         call.argument<String>("title") ?: "مانجا هاب",
                         call.argument<String>("body") ?: ""))
+                    "cancelSourceAlerts" -> {
+                        cancelSourceAlerts(); result.success(null)
+                    }
                     "isWifi" -> result.success(isWifi())
                     // كوكيز WebView كاملة بما فيها HttpOnly (مثل
                     // cf_clearance) التي لا يراها document.cookie —
@@ -743,6 +746,23 @@ class MainActivity : FlutterFragmentActivity() {
             .setAutoCancel(true).build()
         manager.notify((System.currentTimeMillis() % 100000).toInt(), notification)
         return true
+    }
+
+    /// إلغاء إشعارات «تنبيه مصادر مانجا هاب» القائمة من نسخ أقدم
+    /// فقط (بالعنوان)، دون مساس إشعارات الفصول الجديدة.
+    private fun cancelSourceAlerts() {
+        try {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE)
+                as NotificationManager
+            for (active in manager.activeNotifications) {
+                val title = active.notification.extras
+                    .getCharSequence("android.title")?.toString() ?: ""
+                if (title.contains("تنبيه مصادر") ||
+                    title.contains("source alert", ignoreCase = true)) {
+                    manager.cancel(active.id)
+                }
+            }
+        } catch (_: Exception) {}
     }
 
     private fun isWifi(): Boolean {

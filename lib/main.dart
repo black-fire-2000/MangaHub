@@ -136,6 +136,8 @@ class _ShellState extends ConsumerState<Shell>
   Future<void> _startupTasks() async {
     if (_startupDone || !mounted) return;
     _startupDone = true;
+    // تنظيف أي إشعار «مصادر تحتاج انتباهك» قائم من نسخة أقدم.
+    await SystemBridge.cancelSourceAlerts();
     final settings = ref.read(settingsProvider);
     await ref.read(dbProvider).ensureDefaultCategories();
     if (!mounted) return;
@@ -272,8 +274,6 @@ class _ShellState extends ConsumerState<Shell>
     const pages = [
       LibraryScreen(), ExploreScreen(), HistoryScreen(), SettingsScreen(),
     ];
-    final inactive =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
     return Scaffold(
       body: Stack(children: [
         GlowBackground(
@@ -334,50 +334,11 @@ class _ShellState extends ConsumerState<Shell>
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-          child: Glass(
-            radius: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: LayoutBuilder(builder: (context, constraints) {
-              final itemWidth = constraints.maxWidth / 4;
-              return Stack(children: [
-                AnimatedPositionedDirectional(
-                  duration: const Duration(milliseconds: 460),
-                  curve: Curves.easeOutBack,
-                  start: itemWidth * index,
-                  top: 0, bottom: 0, width: itemWidth,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: calmBlue.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                Row(children: [
-                  for (var i = 0; i < 4; i++)
-                    Expanded(
-                      child: Pressable(
-                        onTap: () => setState(() => _index = i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(icons[i], size: 24,
-                                color: index == i ? calmBlue : inactive),
-                            const SizedBox(height: 3),
-                            Text(titles[i],
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: index == i
-                                        ? FontWeight.w800
-                                        : FontWeight.w500,
-                                    color:
-                                        index == i ? calmBlue : inactive)),
-                          ]),
-                        ),
-                      ),
-                    ),
-                ]),
-              ]);
-            }),
+          child: GlassBottomBar(
+            index: index,
+            icons: icons,
+            titles: titles,
+            onTap: (i) => setState(() => _index = i),
           ),
         ),
       ),

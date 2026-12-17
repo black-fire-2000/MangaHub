@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
@@ -67,6 +68,176 @@ class Glass extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: content,
       ),
+    );
+  }
+}
+
+/// شريط تنقل سفلي زجاجي عائم بمؤشر كبسولة زجاجية (تأثير فيديو
+/// أحمد، v1.3.6): الكبسولة تتزحلق بين التبويبات بنابض فيزيائي
+/// (SpringSimulation) وتتمدد أفقيًا وتنكمش عموديًا مطاطيًا بقدر
+/// سرعتها اللحظية ثم تستقر، بضبابية خلفية وحد لامع وإبراز علوي.
+/// بديل عدم الضبابية/تقليل الحركة: كبسولة ثابتة معتمة بلا نابض.
+class GlassBottomBar extends StatefulWidget {
+  final int index;
+  final List<IconData> icons;
+  final List<String> titles;
+  final ValueChanged<int> onTap;
+  const GlassBottomBar(
+      {super.key,
+      required this.index,
+      required this.icons,
+      required this.titles,
+      required this.onTap});
+
+  @override
+  State<GlassBottomBar> createState() => _GlassBottomBarState();
+}
+
+class _GlassBottomBarState extends State<GlassBottomBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController.unbounded(vsync: this)
+        ..value = widget.index.toDouble();
+
+  @override
+  void didUpdateWidget(GlassBottomBar old) {
+    super.didUpdateWidget(old);
+    if (old.index == widget.index) return;
+    if (MediaQuery.of(context).disableAnimations) {
+      _c.value = widget.index.toDouble();
+      return;
+    }
+    // نابض آيفون: صلابة عالية وتخميد ناقص قليلًا لتجاوز مطاطي خفيف.
+    _c.animateWith(SpringSimulation(
+      const SpringDescription(mass: 1, stiffness: 260, damping: 24),
+      _c.value,
+      widget.index.toDouble(),
+      _c.velocity,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final inactive =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Glass(
+      radius: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final count = widget.icons.length;
+        final itemWidth = constraints.maxWidth / count;
+        return AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final pos = _c.value.clamp(0.0, count - 1.0);
+            // التمدد المطاطي من سرعة النابض اللحظية (تبويبات/ثانية).
+            final stretch =
+                reduce ? 0.0 : (_c.velocity.abs() * 0.055).clamp(0.0, 0.34);
+            final capsuleW = itemWidth * (1 + stretch);
+            final capsuleH = 1 - stretch * 0.45;
+            final start = itemWidth * pos - (capsuleW - itemWidth) / 2;
+            final capsule = Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: dark ? 0.30 : 0.75),
+                    calmBlue.withValues(alpha: dark ? 0.28 : 0.20),
+                    Colors.white.withValues(alpha: dark ? 0.10 : 0.35),
+                  ],
+                ),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: dark ? 0.45 : 0.9),
+                    width: 0.8),
+                boxShadow: [
+                  BoxShadow(
+                      color: calmBlue.withValues(alpha: 0.25),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4)),
+                  BoxShadow(
+                      color: Colors.black.withValues(alpha: dark ? 0.3 : 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3)),
+                ],
+              ),
+              child: Stack(children: [
+                // إبراز لامع علوي كزجاج حقيقي.
+                Positioned(
+                  top: 2, left: 10, right: 10, height: 12,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(colors: [
+                        Colors.white.withValues(alpha: 0.0),
+                        Colors.white.withValues(alpha: dark ? 0.35 : 0.65),
+                        Colors.white.withValues(alpha: 0.0),
+                      ]),
+                    ),
+                  ),
+                ),
+              ]),
+            );
+            return Stack(children: [
+              Positioned(
+                left: rtl ? null : start,
+                right: rtl ? start : null,
+                top: 0,
+                bottom: 0,
+                width: capsuleW,
+                child: Transform.scale(
+                  scaleY: capsuleH,
+                  child: reduce
+                      ? capsule
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                            child: capsule,
+                          ),
+                        ),
+                ),
+              ),
+              Row(children: [
+                for (var i = 0; i < count; i++)
+                  Expanded(
+                    child: Pressable(
+                      onTap: () => widget.onTap(i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(widget.icons[i],
+                              size: 24,
+                              color: widget.index == i ? calmBlue : inactive),
+                          const SizedBox(height: 3),
+                          Text(widget.titles[i],
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: widget.index == i
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                  color: widget.index == i
+                                      ? calmBlue
+                                      : inactive)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ]),
+            ]);
+          },
+        );
+      }),
     );
   }
 }

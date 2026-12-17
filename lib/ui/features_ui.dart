@@ -23,7 +23,9 @@ import 'widgets.dart';
 const _healthCooldownMs = 6 * 60 * 60 * 1000; // كل 6 ساعات كحد أقصى
 
 /// فحص مصادر المستخدم عند الفتح (واي فاي + تهدئة 6 ساعات) أو يدويًا.
-/// عند تدهور مصدر: تنبيه داخل التطبيق + إشعار محلي + بلاغ محفوظ محليًا.
+/// عند تدهور مصدر: الحالة تظهر داخل التطبيق فقط (الاستكشاف/فحص
+/// الصحة) + بلاغ محفوظ محليًا — لا إشعار نظام أبدًا (طلب أحمد:
+/// إشعار «مصادر تحتاج انتباهك» مزعج وأُلغي نهائيًا في v1.3.6).
 /// يرجع أسماء المصادر المتدهورة.
 Future<List<String>> runSourceHealthCheck(WidgetRef ref,
     {bool force = false}) async {
@@ -70,15 +72,7 @@ Future<List<String>> runSourceHealthCheck(WidgetRef ref,
     await Future.wait(sources.skip(i).take(4).map(checkOne));
   }
 
-  if (degraded.isNotEmpty) {
-    final ar = ref.read(settingsProvider).arabic;
-    await SystemBridge.notify(
-      ar ? 'تنبيه مصادر مانجا هاب' : 'Manga Hub source alert',
-      ar
-          ? 'مصادر تحتاج انتباهك: ${degraded.join('، ')}'
-          : 'Sources needing attention: ${degraded.join(', ')}',
-    );
-  }
+  // لا إشعار نظام عن صحة المصادر إطلاقًا؛ الحالة داخل التطبيق فقط.
   return degraded;
 }
 

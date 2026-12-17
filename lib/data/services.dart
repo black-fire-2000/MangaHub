@@ -24,6 +24,15 @@ class SystemBridge {
     }
   }
 
+  /// إلغاء أي إشعار قائم من نوع «تنبيه مصادر مانجا هاب» أرسلته
+  /// نسخة أقدم — أُلغي هذا الإشعار نهائيًا في v1.3.6، ولا يمس
+  /// إشعارات الفصول الجديدة.
+  static Future<void> cancelSourceAlerts() async {
+    try {
+      await _ch.invokeMethod('cancelSourceAlerts');
+    } catch (_) {}
+  }
+
   /// كوكيز WebView الأصلية لرابط (تشمل HttpOnly مثل cf_clearance).
   static Future<String> cookiesForUrl(String url) async {
     try {
