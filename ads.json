@@ -1,8 +1,8 @@
 {
   "enabled": true,
-  "testMode": true,
+  "testMode": false,
   "appId": "211418890",
   "banner": true,
   "rewarded": true,
-  "note": "MangaHub ads config (Start.io). testMode=true TEMPORARILY to prove integration on device; set false for real ads. enabled=false kills all ads remotely."
+  "note": "MangaHub ads config (Start.io). testMode=false: real ads (test banner proven on device 2026-12-18). enabled=false kills all ads remotely."
 }

@@ -5,7 +5,7 @@ void main() {
   group('إعدادات Start.io (v1.4.0)', () {
     test('الافتراضي v1.4.2: App ID الحقيقي ووضع اختبار مؤقت لإثبات الدمج', () {
       expect(AdsConfig.defaults.appId, '211418890');
-      expect(AdsConfig.defaults.testMode, isTrue);
+      expect(AdsConfig.defaults.testMode, isFalse);
       expect(AdsConfig.defaults.bannerActive, isTrue);
       expect(AdsConfig.defaults.rewardedActive, isTrue);
     });

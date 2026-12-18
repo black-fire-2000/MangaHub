@@ -17,7 +17,8 @@ class AdsService {
   static final instance = AdsService._();
 
   static const _channel = MethodChannel('mangahub/ads');
-  static const _cacheKey = 'adsConfigCache';
+  // v2: إبطال كاش v1.4.2 الذي قد يحمل testMode=true.
+  static const _cacheKey = 'adsConfigCacheV2';
   static const _hiddenUntilKey = 'adsBannerHiddenUntil';
 
   final config = ValueNotifier<AdsConfig?>(null);
