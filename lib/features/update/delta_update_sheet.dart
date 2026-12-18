@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 
+import '../../ui/widgets.dart';
 import 'delta_update_service.dart';
 
 /// Arabic RTL update sheet in Manga Hub identity: calm blue accent, glass
@@ -316,55 +317,25 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
     VoidCallback onTap, {
     bool filled = true,
   }) {
-    return _PressScale(
+    return Pressable(
       onTap: onTap,
-      child: Container(
-        height: 50,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: filled ? accent : accent.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: filled ? Colors.white : accent,
+      child: GlassPill(
+        active: filled,
+        tint: accent,
+        child: SizedBox(
+          height: 50,
+          child: Align(
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: filled ? Colors.white : accent,
+              ),
+            ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Press scale 0.97 with spring-back, no ripple (permanent theme rule).
-class _PressScale extends StatefulWidget {
-  const _PressScale({required this.child, required this.onTap});
-  final Widget child;
-  final VoidCallback onTap;
-
-  @override
-  State<_PressScale> createState() => _PressScaleState();
-}
-
-class _PressScaleState extends State<_PressScale> {
-  double _scale = 1;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _scale = 0.97),
-      onTapCancel: () => setState(() => _scale = 1),
-      onTapUp: (_) {
-        setState(() => _scale = 1);
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _scale,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-        child: widget.child,
       ),
     );
   }

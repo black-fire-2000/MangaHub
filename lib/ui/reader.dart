@@ -20,8 +20,10 @@ import '../data/reader_position.dart';
 import '../data/local_import.dart';
 import '../data/services.dart';
 import '../data/smart_download.dart';
+
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
+
 import '../main.dart' show dbProvider;
 import '../sources/engine.dart';
 import 'screens.dart' show CaptchaScreen;
@@ -33,8 +35,13 @@ class ReaderArgs {
   final int chapterIndex;
   final int startPage;
   final String? cbzPath;
-  const ReaderArgs(this.item, this.chapters, this.chapterIndex,
-      {this.startPage = 0, this.cbzPath});
+  const ReaderArgs(
+    this.item,
+    this.chapters,
+    this.chapterIndex, {
+    this.startPage = 0,
+    this.cbzPath,
+  });
 }
 
 class ReaderScreen extends ConsumerStatefulWidget {
@@ -85,13 +92,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     WidgetsBinding.instance.addObserver(this);
     _chapterIndex = widget.args.chapters.isEmpty
         ? 0
-        : widget.args.chapterIndex
-            .clamp(0, widget.args.chapters.length - 1);
+        : widget.args.chapterIndex.clamp(0, widget.args.chapters.length - 1);
     _currentPage = widget.args.startPage < 0 ? 0 : widget.args.startPage;
     final settings = ref.read(settingsProvider);
-    _mode = settings.webtoonAlways
-        ? ReaderMode.webtoon
-        : settings.readerMode;
+    _mode = settings.webtoonAlways ? ReaderMode.webtoon : settings.readerMode;
     _scroll = ScrollController();
     _page = PageController(initialPage: _currentPage);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -134,15 +138,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _startAutoScroll() {
     _autoScrollTimer?.cancel();
-    _autoScrollTimer =
-        Timer.periodic(const Duration(milliseconds: 50), (_) {
+    _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final settings = ref.read(settingsProvider);
       if (!settings.autoScroll || !_foreground || _loading) return;
       if (_mode == ReaderMode.webtoon) {
         if (!_scroll.hasClients) return;
         final step = settings.autoScrollSpeed * 1.6;
-        final target = (_scroll.offset + step)
-            .clamp(0.0, _scroll.position.maxScrollExtent);
+        final target = (_scroll.offset + step).clamp(
+          0.0,
+          _scroll.position.maxScrollExtent,
+        );
         _scroll.jumpTo(target);
       }
     });
@@ -209,10 +214,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Future<void> _flushInner() async {
     final db = ref.read(dbProvider);
     await db.upsertManga(
-        key: widget.args.item.key, sourceId: widget.args.item.sourceId,
-        url: widget.args.item.url, title: widget.args.item.title,
-        coverUrl: widget.args.item.coverUrl,
-        genres: widget.args.item.genres);
+      key: widget.args.item.key,
+      sourceId: widget.args.item.sourceId,
+      url: widget.args.item.url,
+      title: widget.args.item.title,
+      coverUrl: widget.args.item.coverUrl,
+      genres: widget.args.item.genres,
+    );
     if (_sessionSeconds > 0) {
       final seconds = _sessionSeconds;
       _sessionSeconds = 0; // قبل الانتظار: لا عدّ مزدوج
@@ -226,8 +234,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         chapterNumber: _chapter.number,
         lastPage: _currentPage,
         totalPages: _total,
-        lastPageOffset:
-            _mode == ReaderMode.webtoon ? _currentOffset : 0,
+        lastPageOffset: _mode == ReaderMode.webtoon ? _currentOffset : 0,
       );
       await _updateContinueWidget();
       final settings = ref.read(settingsProvider);
@@ -253,14 +260,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   /// ويدجت «أكمل القراءة»: العنوان والموضع والغلاف على الشاشة الرئيسية.
   Future<void> _updateContinueWidget() async {
     try {
-      final row =
-          await ref.read(dbProvider).mangaByKey(widget.args.item.key);
+      final row = await ref.read(dbProvider).mangaByKey(widget.args.item.key);
       if (row?.hidden ?? false) return; // المخفي لا يظهر في الويدجت
       final prefs = await SharedPreferences.getInstance();
       final item = widget.args.item;
       await prefs.setString('widget_title', item.title);
-      await prefs.setString('widget_position',
-          'فصل ${_chapter.number.toStringAsFixed(0)} — صفحة ${_currentPage + 1} من $_total');
+      await prefs.setString(
+        'widget_position',
+        'فصل ${_chapter.number.toStringAsFixed(0)} — صفحة ${_currentPage + 1} من $_total',
+      );
       await prefs.setString('widget_manga_key', item.key);
       await prefs.setString('widget_chapter_url', _chapter.url);
       final cover = item.coverUrl;
@@ -270,8 +278,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         _widgetCoverKey = item.key;
         final dir = await getApplicationDocumentsDirectory();
         final file = File(p.join(dir.path, 'widget_cover.jpg'));
-        final res = await ref.read(dioProvider).get<List<int>>(cover,
-            options: Options(responseType: ResponseType.bytes));
+        final res = await ref
+            .read(dioProvider)
+            .get<List<int>>(
+              cover,
+              options: Options(responseType: ResponseType.bytes),
+            );
         // Options من dio عبر engine.dart
         if (res.data != null && res.data!.isNotEmpty) {
           await file.writeAsBytes(res.data!);
@@ -353,8 +365,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         _error = e is SourceFailure && e.captcha
             ? 'captcha'
             : (e is SourceFailure && e.message == 'wifi-only'
-                ? 'wifi'
-                : e.toString());
+                  ? 'wifi'
+                  : e.toString());
       });
     }
   }
@@ -368,10 +380,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (_localPages != null && _localPages!.length > 0) {
       provider = MemoryImage(_localPages!.pageAt(0));
     } else if (_pages.isNotEmpty) {
-      provider = CachedNetworkImageProvider(_pages.first,
-          headers:
-              ref.read(engineProvider).imageHeaders(widget.args.item.sourceId),
-          cacheManager: _cacheManager);
+      provider = CachedNetworkImageProvider(
+        _pages.first,
+        headers: ref
+            .read(engineProvider)
+            .imageHeaders(widget.args.item.sourceId),
+        cacheManager: _cacheManager,
+      );
     } else {
       return;
     }
@@ -394,8 +409,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final heights = <int, double>{};
     if (!_scroll.hasClients) return (tops: tops, heights: heights);
     final viewportTop = _scroll.position.pixels;
-    final viewportBox =
-        _scroll.position.context.storageContext.findRenderObject();
+    final viewportBox = _scroll.position.context.storageContext
+        .findRenderObject();
     final viewportGlobalTop = viewportBox is RenderBox
         ? viewportBox.localToGlobal(Offset.zero).dy
         : 0.0;
@@ -404,8 +419,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       if (ctx == null) continue;
       final box = ctx.findRenderObject();
       if (box is! RenderBox || !box.hasSize) continue;
-      final topOnScreen =
-          box.localToGlobal(Offset.zero).dy - viewportGlobalTop;
+      final topOnScreen = box.localToGlobal(Offset.zero).dy - viewportGlobalTop;
       tops[entry.key] = viewportTop + topOnScreen;
       heights[entry.key] = box.size.height;
     }
@@ -418,9 +432,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (!_scroll.hasClients || _total == 0) return;
     final extents = _pageExtents();
     final pos = positionFromExtents(
-        tops: extents.tops,
-        heights: extents.heights,
-        scrollOffset: _scroll.offset);
+      tops: extents.tops,
+      heights: extents.heights,
+      scrollOffset: _scroll.offset,
+    );
     if (pos == null) return;
     _currentOffset = pos.offsetInPage;
     if (pos.page != _currentPage) _onPageChanged(pos.page);
@@ -449,9 +464,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     // الصور فوق الموضع تُحمَّل تدريجيًا وتغيّر الارتفاعات؛
     // صحّح على دفعات قصيرة ما لم يتدخل المستخدم.
     for (final ms in [120, 350, 700, 1200, 2000, 3200]) {
-      _restoreTimers.add(Timer(Duration(milliseconds: ms), () {
-        if (mounted && !_restoreCancelled) _correctRestore();
-      }));
+      _restoreTimers.add(
+        Timer(Duration(milliseconds: ms), () {
+          if (mounted && !_restoreCancelled) _correctRestore();
+        }),
+      );
     }
   }
 
@@ -461,19 +478,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final ctx = _pageKeys[target.page]?.currentContext;
     final box = ctx?.findRenderObject();
     if (box is RenderBox && box.hasSize) {
-      final viewportBox =
-          _scroll.position.context.storageContext.findRenderObject();
+      final viewportBox = _scroll.position.context.storageContext
+          .findRenderObject();
       final viewportGlobalTop = viewportBox is RenderBox
           ? viewportBox.localToGlobal(Offset.zero).dy
           : 0.0;
       final delta = restoreDelta(
-          pageTopOnScreen:
-              box.localToGlobal(Offset.zero).dy - viewportGlobalTop,
-          pageHeight: box.size.height,
-          offsetInPage: target.offsetInPage);
+        pageTopOnScreen: box.localToGlobal(Offset.zero).dy - viewportGlobalTop,
+        pageHeight: box.size.height,
+        offsetInPage: target.offsetInPage,
+      );
       if (delta.abs() > 1) {
-        final next = (_scroll.offset + delta)
-            .clamp(0.0, _scroll.position.maxScrollExtent);
+        final next = (_scroll.offset + delta).clamp(
+          0.0,
+          _scroll.position.maxScrollExtent,
+        );
         _scroll.jumpTo(next.toDouble());
       }
       _currentPage = target.page;
@@ -490,8 +509,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void _saveProgressSoon() {
     // خنق الحفظ: لا كتابة قاعدة/ويدجت مع كل حركة تمرير.
     final now = DateTime.now();
-    if (now.difference(_lastProgressSave) <
-        const Duration(seconds: 2)) {
+    if (now.difference(_lastProgressSave) < const Duration(seconds: 2)) {
       return;
     }
     _lastProgressSave = now;
@@ -502,8 +520,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _preloadAround(int index) {
     if (_pages.isEmpty) return;
-    final headers =
-        ref.read(engineProvider).imageHeaders(widget.args.item.sourceId);
+    final headers = ref
+        .read(engineProvider)
+        .imageHeaders(widget.args.item.sourceId);
     for (var i = index + 1; i <= index + 3 && i < _pages.length; i++) {
       final url = _pages[i];
       if (_preloading.contains(url)) continue;
@@ -525,14 +544,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (_mode == ReaderMode.webtoon) {
       if (!_scroll.hasClients) return;
       _scroll.animateTo(
-          _scroll.offset + MediaQuery.of(context).size.height * 0.85,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutCubic);
+        _scroll.offset + MediaQuery.of(context).size.height * 0.85,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
     } else if (_currentPage < _total - 1) {
       if (!_page.hasClients) return;
       _page.nextPage(
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutCubic);
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
     } else {
       _goChapter(-1);
     }
@@ -542,14 +563,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (_mode == ReaderMode.webtoon) {
       if (!_scroll.hasClients) return;
       _scroll.animateTo(
-          _scroll.offset - MediaQuery.of(context).size.height * 0.85,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeOutCubic);
+        _scroll.offset - MediaQuery.of(context).size.height * 0.85,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
     } else if (_currentPage > 0) {
       if (!_page.hasClients) return;
       _page.previousPage(
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutCubic);
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
     } else {
       _goChapter(1);
     }
@@ -589,14 +612,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         icon: Icon(Icons.visibility_rounded, color: calmBlue, size: 36),
         title: Text(ar ? 'راحة لعينيك' : 'Rest your eyes'),
         content: Text(
-            ar
-                ? 'قرأت فترة متواصلة. انظر بعيدًا 20 ثانية وارمش، ثم أكمل.'
-                : 'You have been reading a while. Look far away for 20 seconds and blink, then continue.',
-            style: const TextStyle(height: 1.6)),
+          ar ? 'قرأت فترة متواصلة. انظر بعيدًا 20 ثانية وارمش، ثم أكمل.' : 'You have been reading a while. Look far away for 20 seconds and blink, then continue.',
+          style: const TextStyle(height: 1.6),
+        ),
         actions: [
           FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(ar ? 'أكمل القراءة' : 'Continue reading')),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(ar ? 'أكمل القراءة' : 'Continue reading'),
+          ),
         ],
       ),
     );
@@ -611,70 +634,80 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     const scale = 2.6;
     final matrix = Matrix4.identity()
       ..translateByDouble(
-          box.width / 2 - tap.dx * scale, box.height / 2 - tap.dy * scale,
-          0, 1)
+        box.width / 2 - tap.dx * scale,
+        box.height / 2 - tap.dy * scale,
+        0,
+        1,
+      )
       ..scaleByDouble(scale, scale, scale, 1);
     final controller = TransformationController(matrix);
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         backgroundColor: Colors.black,
-        child: Stack(children: [
-          Positioned.fill(
-            child: InteractiveViewer(
-              transformationController: controller,
-              minScale: 1,
-              maxScale: 6,
-              child: Center(child: _pageImage(index, settings, raw: true)),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                transformationController: controller,
+                minScale: 1,
+                maxScale: 6,
+                child: Center(child: _pageImage(index, settings, raw: true)),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            top: 12,
-            end: 12,
-            child: IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
-              onPressed: () => Navigator.pop(ctx),
+            PositionedDirectional(
+              top: 12,
+              end: 12,
+              child: IconButton(
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                onPressed: () => Navigator.pop(ctx),
+              ),
             ),
-          ),
-          Positioned(
-            bottom: 18,
-            left: 0,
-            right: 0,
-            child: Text(
+            Positioned(
+              bottom: 18,
+              left: 0,
+              right: 0,
+              child: Text(
                 ar
                     ? 'حرّك بإصبعك وقرّب أكثر إن احتجت'
                     : 'Pan and pinch to zoom further',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70)),
-          ),
-        ]),
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   BoxFit _fit(PageFit fit) => switch (fit) {
-        PageFit.fitWidth => BoxFit.fitWidth,
-        PageFit.fitScreen => BoxFit.contain,
-        PageFit.fitHeight => BoxFit.fitHeight,
-        PageFit.original => BoxFit.none,
-      };
+    PageFit.fitWidth => BoxFit.fitWidth,
+    PageFit.fitScreen => BoxFit.contain,
+    PageFit.fitHeight => BoxFit.fitHeight,
+    PageFit.original => BoxFit.none,
+  };
 
-  Widget _pageImage(int index, AppSettings settings,
-      {bool raw = false}) {
+  Widget _pageImage(int index, AppSettings settings, {bool raw = false}) {
     final core = _pageImageCore(index, settings);
     if (raw || !settings.bubbleZoom) return core;
-    return LayoutBuilder(builder: (context, constraints) {
-      return GestureDetector(
-        onDoubleTapDown: (details) => _bubbleZoom(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GestureDetector(
+          onDoubleTapDown: (details) => _bubbleZoom(
             index,
             details.localPosition,
-            Size(constraints.maxWidth,
-                constraints.maxHeight.isFinite
-                    ? constraints.maxHeight
-                    : MediaQuery.of(context).size.height)),
-        child: core,
-      );
-    });
+            Size(
+              constraints.maxWidth,
+              constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : MediaQuery.of(context).size.height,
+            ),
+          ),
+          child: core,
+        );
+      },
+    );
   }
 
   Widget _pageImageCore(int index, AppSettings settings) {
@@ -692,22 +725,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       if (settings.splitLongPages && _mode == ReaderMode.webtoon) {
         return _SplitBytesImage(bytes: bytes, width: size.width);
       }
-      return Image.memory(bytes,
-          width: size.width, height: height, fit: fit,
-          cacheWidth: (size.width * dpr).round(),
-          gaplessPlayback: true);
+      return Image.memory(
+        bytes,
+        width: size.width,
+        height: height,
+        fit: fit,
+        cacheWidth: (size.width * dpr).round(),
+        gaplessPlayback: true,
+      );
     }
     if (settings.splitLongPages && _mode == ReaderMode.webtoon) {
       return _SplitNetworkImage(
         url: _pages[index],
-        headers:
-            ref.read(engineProvider).imageHeaders(widget.args.item.sourceId),
+        headers: ref
+            .read(engineProvider)
+            .imageHeaders(widget.args.item.sourceId),
         cacheManager: _cacheManager,
         width: size.width,
       );
     }
-    final headers =
-        ref.read(engineProvider).imageHeaders(widget.args.item.sourceId);
+    final headers = ref
+        .read(engineProvider)
+        .imageHeaders(widget.args.item.sourceId);
     return CachedNetworkImage(
       imageUrl: _pages[index],
       httpHeaders: headers,
@@ -738,54 +777,68 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return Center(child: CircularProgressIndicator(color: calmBlue));
     }
     if (_error != null) {
-      return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        EmptyState(
-          icon: _error == 'captcha'
-              ? Icons.verified_user_outlined
-              : Icons.cloud_off_rounded,
-          text: _error == 'captcha'
-              ? s.captchaNeeded
-              : _error == 'wifi'
-                  ? (s.ar
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          EmptyState(
+            icon: _error == 'captcha'
+                ? Icons.verified_user_outlined
+                : Icons.cloud_off_rounded,
+            text: _error == 'captcha'
+                ? s.captchaNeeded
+                : _error == 'wifi'
+                ? (s.ar
                       ? 'تحميل الصفحات عبر واي فاي فقط مفعّل'
                       : 'Wi-Fi-only page loading is on')
-                  : _error!,
-        ),
-        if (_error == 'captcha') ...[
-          Pressable(
-            onTap: () async {
-              await Navigator.push(
+                : _error!,
+          ),
+          if (_error == 'captcha') ...[
+            Pressable(
+              onTap: () async {
+                await Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => CaptchaScreen(
-                          sourceId: widget.args.item.sourceId)));
-              _load();
-            },
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
-              decoration: BoxDecoration(
-                  color: calmBlue, borderRadius: BorderRadius.circular(999)),
-              child: Text(s.verify,
+                    builder: (_) =>
+                        CaptchaScreen(sourceId: widget.args.item.sourceId),
+                  ),
+                );
+                _load();
+              },
+              child: GlassPill(
+                active: true,
+                tint: calmBlue,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 26,
+                  vertical: 13,
+                ),
+                child: Text(
+                  s.verify,
                   style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w700)),
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Pressable(
+            onTap: _load,
+            child: GlassPill(
+              active: true,
+              tint: calmBlue,
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
+              child: Text(
+                s.retry,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
         ],
-        Pressable(
-          onTap: _load,
-          child: Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 26, vertical: 13),
-            decoration: BoxDecoration(
-                color: calmBlue, borderRadius: BorderRadius.circular(999)),
-            child: Text(s.retry,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700)),
-          ),
-        ),
-      ]);
+      );
     }
     switch (_mode) {
       case ReaderMode.webtoon:
@@ -810,8 +863,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             physics: const BouncingScrollPhysics(),
             itemCount: _total,
             itemBuilder: (_, i) => KeyedSubtree(
-                key: _pageKeys.putIfAbsent(i, GlobalKey.new),
-                child: _pageImage(i, settings)),
+              key: _pageKeys.putIfAbsent(i, GlobalKey.new),
+              child: _pageImage(i, settings),
+            ),
           ),
         );
       case ReaderMode.rtl:
@@ -862,34 +916,47 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           child: Glass(
             radius: 28,
             padding: const EdgeInsets.all(20),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(s.quickSettings,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  s.quickSettings,
                   style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 16),
-              for (final m in ReaderMode.values)
-                Pressable(
-                  onTap: () {
-                    setState(() => _mode = m);
-                    ref.read(settingsProvider.notifier).update(
-                        (st) => st.copyWith(readerMode: m));
-                    Navigator.pop(ctx);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(children: [
-                      Icon(
-                          _mode == m
-                              ? Icons.check_circle_rounded
-                              : Icons.circle_outlined,
-                          color: calmBlue),
-                      const SizedBox(width: 12),
-                      Text(s.modeName(m),
-                          style: const TextStyle(fontSize: 16)),
-                    ]),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-            ]),
+                const SizedBox(height: 16),
+                for (final m in ReaderMode.values)
+                  Pressable(
+                    onTap: () {
+                      setState(() => _mode = m);
+                      ref
+                          .read(settingsProvider.notifier)
+                          .update((st) => st.copyWith(readerMode: m));
+                      Navigator.pop(ctx);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _mode == m
+                                ? Icons.check_circle_rounded
+                                : Icons.circle_outlined,
+                            color: calmBlue,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            s.modeName(m),
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -916,13 +983,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           ),
           if (_isNight(settings))
             const Positioned.fill(
-              child: IgnorePointer(
-                child: ColoredBox(color: Color(0x2BFF8C1A)),
-              ),
+              child: IgnorePointer(child: ColoredBox(color: Color(0x2BFF8C1A))),
             ),
           // زر قائمة عائم (يختفي بصريًا عند تفعيل الإخفاء ويبقى قابلًا للنقر).
           PositionedDirectional(
-            end: 14, bottom: 110,
+            end: 14,
+            bottom: 110,
             child: Opacity(
               opacity: settings.hideMenuButton ? 0 : 0.92,
               child: Pressable(
@@ -937,24 +1003,40 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           ),
           if (settings.batteryTimeBar)
             Positioned(
-              top: 0, left: 0, right: 0,
+              top: 0,
+              left: 0,
+              right: 0,
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${two(now.hour)}:${two(now.minute)}',
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 13)),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.battery_std_rounded,
-                            color: Colors.white70, size: 17),
-                        const SizedBox(width: 4),
-                        Text(_battery < 0 ? '—' : '$_battery%',
+                      Text(
+                        '${two(now.hour)}:${two(now.minute)}',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.battery_std_rounded,
+                            color: Colors.white70,
+                            size: 17,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _battery < 0 ? '—' : '$_battery%',
                             style: const TextStyle(
-                                color: Colors.white70, fontSize: 13)),
-                      ]),
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -967,18 +1049,29 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                   child: Glass(
                     radius: 28,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 30, vertical: 24),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.emoji_events_rounded,
-                          color: calmBlue, size: 52),
-                      const SizedBox(height: 12),
-                      Text(
+                      horizontal: 30,
+                      vertical: 24,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.emoji_events_rounded,
+                          color: calmBlue,
+                          size: 52,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
                           s.ar
                               ? 'مستوى جديد: $_celebrationLevel'
                               : 'New level: $_celebrationLevel',
                           style: const TextStyle(
-                              fontSize: 19, fontWeight: FontWeight.w800)),
-                    ]),
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -987,38 +1080,51 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             duration: const Duration(milliseconds: 380),
             curve: Curves.easeOutCubic,
             top: _barsVisible ? 0 : -140,
-            left: 0, right: 0,
+            left: 0,
+            right: 0,
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Glass(
                   radius: 24,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Row(children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(widget.args.item.title,
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 15)),
-                          Text(_chapter.title,
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5)),
-                        ],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        onPressed: () => Navigator.pop(context),
                       ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.tune_rounded),
-                      onPressed: _quickSettings,
-                    ),
-                  ]),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.args.item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                            Text(
+                              _chapter.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.tune_rounded),
+                        onPressed: _quickSettings,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1027,39 +1133,53 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             duration: const Duration(milliseconds: 380),
             curve: Curves.easeOutCubic,
             bottom: _barsVisible ? 0 : -160,
-            left: 0, right: 0,
+            left: 0,
+            right: 0,
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Glass(
                   radius: 28,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Pressable(
                         onTap: () => _goChapter(1),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.skip_previous_rounded,
-                              color: calmBlue),
-                          Text(s.prevChapter,
-                              style: const TextStyle(fontSize: 13)),
-                        ]),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.skip_previous_rounded, color: calmBlue),
+                            Text(
+                              s.prevChapter,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ],
+                        ),
                       ),
                       if (settings.showPageNumber)
                         Text(
-                            '${s.page} ${_total == 0 ? 0 : _currentPage + 1} / $_total',
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w600)),
+                          '${s.page} ${_total == 0 ? 0 : _currentPage + 1} / $_total',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       Pressable(
                         onTap: () => _goChapter(-1),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(s.nextChapter,
-                              style: const TextStyle(fontSize: 13)),
-                          Icon(Icons.skip_next_rounded,
-                              color: calmBlue),
-                        ]),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              s.nextChapter,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                            Icon(Icons.skip_next_rounded, color: calmBlue),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -1083,8 +1203,13 @@ List<Uint8List> _sliceForDisplay(Uint8List bytes) {
     final out = <Uint8List>[];
     for (var y = 0; y < decoded.height; y += maxSlice) {
       final h = (decoded.height - y).clamp(0, maxSlice);
-      final slice =
-          img.copyCrop(decoded, x: 0, y: y, width: decoded.width, height: h);
+      final slice = img.copyCrop(
+        decoded,
+        x: 0,
+        y: y,
+        width: decoded.width,
+        height: h,
+      );
       out.add(Uint8List.fromList(img.encodeJpg(slice, quality: 90)));
     }
     return out;
@@ -1103,8 +1228,10 @@ class _SplitBytesImage extends StatefulWidget {
 
 class _SplitBytesImageState extends State<_SplitBytesImage> {
   // المستقبل يُنشأ مرة واحدة، لا مع كل إعادة بناء.
-  late final Future<List<Uint8List>> _future =
-      compute(_sliceForDisplay, widget.bytes);
+  late final Future<List<Uint8List>> _future = compute(
+    _sliceForDisplay,
+    widget.bytes,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1116,15 +1243,18 @@ class _SplitBytesImageState extends State<_SplitBytesImage> {
         if (slices == null) {
           return SizedBox(
             height: width * 1.4,
-            child: Center(
-                child: CircularProgressIndicator(color: calmBlue)),
+            child: Center(child: CircularProgressIndicator(color: calmBlue)),
           );
         }
         return Column(
           children: [
             for (final slice in slices)
-              Image.memory(slice,
-                  width: width, fit: BoxFit.fitWidth, gaplessPlayback: true),
+              Image.memory(
+                slice,
+                width: width,
+                fit: BoxFit.fitWidth,
+                gaplessPlayback: true,
+              ),
           ],
         );
       },
@@ -1152,8 +1282,10 @@ class _SplitNetworkImageState extends State<_SplitNetworkImage> {
   late Future<List<Uint8List>> _future = _load();
 
   Future<List<Uint8List>> _load() async {
-    final file = await widget.cacheManager
-        .getSingleFile(widget.url, headers: widget.headers);
+    final file = await widget.cacheManager.getSingleFile(
+      widget.url,
+      headers: widget.headers,
+    );
     final bytes = await file.readAsBytes();
     return compute(_sliceForDisplay, bytes);
   }
@@ -1169,8 +1301,7 @@ class _SplitNetworkImageState extends State<_SplitNetworkImage> {
             child: Center(
               child: Pressable(
                 onTap: () => setState(() => _future = _load()),
-                child: Icon(Icons.refresh_rounded,
-                    color: calmBlue, size: 36),
+                child: Icon(Icons.refresh_rounded, color: calmBlue, size: 36),
               ),
             ),
           );
@@ -1179,17 +1310,18 @@ class _SplitNetworkImageState extends State<_SplitNetworkImage> {
         if (slices == null) {
           return SizedBox(
             height: widget.width * 1.4,
-            child: Center(
-                child: CircularProgressIndicator(color: calmBlue)),
+            child: Center(child: CircularProgressIndicator(color: calmBlue)),
           );
         }
         return Column(
           children: [
             for (final slice in slices)
-              Image.memory(slice,
-                  width: widget.width,
-                  fit: BoxFit.fitWidth,
-                  gaplessPlayback: true),
+              Image.memory(
+                slice,
+                width: widget.width,
+                fit: BoxFit.fitWidth,
+                gaplessPlayback: true,
+              ),
           ],
         );
       },

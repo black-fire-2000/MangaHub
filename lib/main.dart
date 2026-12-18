@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
-import 'package:flutter_localizations/flutter_localizations.dart' hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,13 +55,87 @@ class MangaHubApp extends ConsumerWidget {
         fontFamilyFallback: const ['Inter'],
         colorScheme: ColorScheme.fromSeed(seedColor: calmBlue, brightness: b)
             .copyWith(
-          primary: dark ? calmBlue : calmBlueLight,
-          surface: dark ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7),
-        ),
-        scaffoldBackgroundColor:
-            dark ? const Color(0xFF05070C) : const Color(0xFFF2F2F7),
+              primary: dark ? calmBlue : calmBlueLight,
+              surface: dark ? const Color(0xFF0B1220) : const Color(0xFFF2F2F7),
+            ),
+        scaffoldBackgroundColor: dark
+            ? const Color(0xFF05070C)
+            : const Color(0xFFF2F2F7),
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
+        // عائلة زجاجية موحدة (v1.3.7): كل الأزرار والشرائح كبسولات
+        // بنفس الشكل والحد اللامع والصبغة الشفافة.
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: (dark ? calmBlue : calmBlueLight).withValues(
+              alpha: 0.88,
+            ),
+            foregroundColor: Colors.white,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? 0.42 : 0.85),
+                width: 0.8,
+              ),
+            ),
+            elevation: 0,
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: dark ? calmBlue : calmBlueLight,
+            backgroundColor: calmBlue.withValues(alpha: dark ? 0.14 : 0.10),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? 0.30 : 0.70),
+                width: 0.7,
+              ),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: dark ? calmBlue : calmBlueLight,
+            backgroundColor: Colors.white.withValues(alpha: dark ? 0.08 : 0.55),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? 0.38 : 0.85),
+                width: 0.8,
+              ),
+            ),
+          ),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            backgroundColor: Colors.white.withValues(alpha: dark ? 0.10 : 0.60),
+            shape: CircleBorder(
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: dark ? 0.35 : 0.80),
+                width: 0.8,
+              ),
+            ),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: calmBlue.withValues(alpha: dark ? 0.14 : 0.10),
+          selectedColor: calmBlue.withValues(alpha: 0.88),
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: dark ? 0.35 : 0.80),
+            width: 0.8,
+          ),
+          shape: const StadiumBorder(),
+          showCheckmark: false,
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: calmBlue.withValues(alpha: 0.90),
+          foregroundColor: Colors.white,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: Colors.white.withValues(alpha: dark ? 0.42 : 0.85),
+              width: 0.8,
+            ),
+          ),
+          elevation: 4,
+        ),
       );
     }
 
@@ -102,8 +177,7 @@ class Shell extends ConsumerStatefulWidget {
   ConsumerState<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends ConsumerState<Shell>
-    with WidgetsBindingObserver {
+class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   int? _index; // يبدأ من «إفتح عند البدأ» بعد تحميل الإعدادات
   bool _startupDone = false;
 
@@ -179,19 +253,25 @@ class _ShellState extends ConsumerState<Shell>
     try {
       final details = await ref.read(engineProvider).details(item);
       if (!mounted || details.chapters.isEmpty) return;
-      var index = details.chapters
-          .indexWhere((c) => c.url == (target['chapterUrl'] ?? ''));
+      var index = details.chapters.indexWhere(
+        (c) => c.url == (target['chapterUrl'] ?? ''),
+      );
       if (index < 0 && history != null) {
-        index = details.chapters
-            .indexWhere((c) => c.number == history.chapterNumber);
+        index = details.chapters.indexWhere(
+          (c) => c.number == history.chapterNumber,
+        );
       }
       if (index < 0) index = 0;
       await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => ReaderScreen(
-            args: ReaderArgs(item, details.chapters, index,
-                startPage: history?.lastPage ?? 0),
+            args: ReaderArgs(
+              item,
+              details.chapters,
+              index,
+              startPage: history?.lastPage ?? 0,
+            ),
           ),
         ),
       );
@@ -210,8 +290,9 @@ class _ShellState extends ConsumerState<Shell>
   Future<void> _refreshSourcesFromGithub() async {
     try {
       if (!await GithubSourcesService.autoCheckDue()) return;
-      final catalog =
-          await GithubSourcesService.fetchCatalog(ref.read(dioProvider));
+      final catalog = await GithubSourcesService.fetchCatalog(
+        ref.read(dioProvider),
+      );
       if (!mounted) return;
       final mine = ref.read(userSourcesProvider);
       final result = mergeCatalog(mine, catalog.sources, addNew: false);
@@ -227,24 +308,23 @@ class _ShellState extends ConsumerState<Shell>
 
   Future<void> _recommendationNotification() async {
     final settings = ref.read(settingsProvider);
-    if (!settings.recommendations ||
-        !settings.recommendationNotifications) {
+    if (!settings.recommendations || !settings.recommendationNotifications) {
       return;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     const day = 24 * 60 * 60 * 1000;
     if (now - settings.lastRecommendationNotify < day) return;
     final db = ref.read(dbProvider);
-    final favourites = (await (db.select(db.mangaRows)
-              ..where((t) => t.favourite.equals(true)))
-            .get())
-        .where((m) => !m.hidden)
-        .toList();
+    final favourites =
+        (await (db.select(
+              db.mangaRows,
+            )..where((t) => t.favourite.equals(true))).get())
+            .where((m) => !m.hidden)
+            .toList();
     if (favourites.isEmpty) return;
     final history = await db.select(db.historyRows).get();
     final readKeys = history.map((h) => h.mangaKey).toSet();
-    final unread =
-        favourites.where((m) => !readKeys.contains(m.key)).toList();
+    final unread = favourites.where((m) => !readKeys.contains(m.key)).toList();
     if (unread.isEmpty) return;
     final ar = settings.arabic;
     await SystemBridge.notify(
@@ -272,65 +352,83 @@ class _ShellState extends ConsumerState<Shell>
       Icons.settings_rounded,
     ];
     const pages = [
-      LibraryScreen(), ExploreScreen(), HistoryScreen(), SettingsScreen(),
+      LibraryScreen(),
+      ExploreScreen(),
+      HistoryScreen(),
+      SettingsScreen(),
     ];
     return Scaffold(
-      body: Stack(children: [
-        GlowBackground(
-        child: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Row(children: [
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 380),
-                    switchInCurve: Curves.easeOutCubic,
-                    transitionBuilder: (child, anim) => FadeTransition(
-                      opacity: anim,
-                      child: SlideTransition(
-                        position: Tween(
-                                begin: const Offset(0, 0.25), end: Offset.zero)
-                            .animate(anim),
-                        child: child,
+      body: Stack(
+        children: [
+          GlowBackground(
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 380),
+                            switchInCurve: Curves.easeOutCubic,
+                            transitionBuilder: (child, anim) => FadeTransition(
+                              opacity: anim,
+                              child: SlideTransition(
+                                position: Tween(
+                                  begin: const Offset(0, 0.25),
+                                  end: Offset.zero,
+                                ).animate(anim),
+                                child: child,
+                              ),
+                            ),
+                            child: Text(
+                              titles[index],
+                              key: ValueKey(index),
+                              style: const TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 420),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0.04, 0),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: KeyedSubtree(
+                        key: ValueKey(index),
+                        child: pages[index],
                       ),
                     ),
-                    child: Text(titles[index],
-                        key: ValueKey(index),
-                        style: const TextStyle(
-                            fontSize: 30, fontWeight: FontWeight.w800)),
                   ),
-                ),
-              ]),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 420),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
-                  child: SlideTransition(
-                    position: Tween(
-                            begin: const Offset(0.04, 0), end: Offset.zero)
-                        .animate(anim),
-                    child: child,
-                  ),
-                ),
-                child: KeyedSubtree(key: ValueKey(index), child: pages[index]),
+                ],
               ),
             ),
-          ]),
-        ),
-        ),
-        // زر «متابعة» العائم: ضغطة لآخر موضع، مطولة لآخر ثلاثة.
-        const Positioned(
-          left: 16,
-          bottom: 14,
-          child: ContinueFloatingButton(),
-        ),
-      ]),
+          ),
+          // زر «متابعة» العائم: ضغطة لآخر موضع، مطولة لآخر ثلاثة.
+          const Positioned(
+            left: 16,
+            bottom: 14,
+            child: ContinueFloatingButton(),
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
