@@ -1399,15 +1399,20 @@ class MoreSettingsPage extends ConsumerWidget {
               if (cfg == null || !cfg.rewardedActive) {
                 return const SizedBox.shrink();
               }
-              return settingRow(
+              return ValueListenableBuilder<String>(
+                valueListenable: AdsService.instance.lastBannerResult,
+                builder: (context, last, _) => settingRow(
                 title: s.ar ? 'ادعم MangaHub' : 'Support MangaHub',
-                subtitle: cfg.testMode
-                    ? (s.ar
-                        ? 'وضع اختبار الإعلانات مفعّل'
-                        : 'Ads test mode is on')
-                    : (s.ar
-                        ? 'شاهد إعلانًا اختياريًا لإخفاء البانر 24 ساعة'
-                        : 'Watch an optional ad to hide the banner for 24 hours'),
+                subtitle: (cfg.testMode
+                        ? (s.ar
+                            ? 'وضع اختبار الإعلانات مفعّل مؤقتًا'
+                            : 'Ads test mode is temporarily on')
+                        : (s.ar
+                            ? 'شاهد إعلانًا اختياريًا لإخفاء البانر 24 ساعة'
+                            : 'Watch an optional ad to hide the banner for 24 hours')) +
+                    (s.ar
+                        ? ' • حالة البانر: ${last == 'loaded' ? 'تم تحميل إعلان' : last == 'failed' ? 'لا إعلان متاح حاليًا' : last == 'init-failed' ? 'تعذرت التهيئة' : 'جارٍ الطلب…'}'
+                        : ' • Banner: ${last == 'loaded' ? 'ad loaded' : last == 'failed' ? 'no ad available' : last == 'init-failed' ? 'init failed' : 'requesting…'}'),
                 trailing: Icon(Icons.favorite_rounded, color: calmBlue),
                 onTap: () async {
                   final done = await AdsService.instance.showRewarded();
@@ -1422,6 +1427,7 @@ class MoreSettingsPage extends ConsumerWidget {
                                 : 'No ad available right now, try later'))));
                   }
                 },
+                ),
               );
             },
           ),

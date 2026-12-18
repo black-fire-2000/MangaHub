@@ -24,7 +24,10 @@ class AdsService {
   final bannerLoaded = ValueNotifier<bool>(false);
   final bannerHiddenUntil = ValueNotifier<int>(0);
   bool _started = false;
-  bool _nativeReady = false;
+  final nativeReady = ValueNotifier<bool>(false);
+  bool get _nativeReady => nativeReady.value;
+  /// آخر نتيجة طلب بانر: loaded/failed/'' (تظهر في الإعدادات).
+  final lastBannerResult = ValueNotifier<String>('');
 
   bool get _isPlayFlavor =>
       const String.fromEnvironment('FLUTTER_APP_FLAVOR') == 'play';
@@ -41,8 +44,14 @@ class AdsService {
     if (_started || _isPlayFlavor) return;
     _started = true;
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'bannerLoaded') bannerLoaded.value = true;
-      if (call.method == 'bannerFailed') bannerLoaded.value = false;
+      if (call.method == 'bannerLoaded') {
+        bannerLoaded.value = true;
+        lastBannerResult.value = 'loaded';
+      }
+      if (call.method == 'bannerFailed') {
+        bannerLoaded.value = false;
+        lastBannerResult.value = 'failed';
+      }
       return null;
     });
     final prefs = await SharedPreferences.getInstance();
@@ -70,17 +79,22 @@ class AdsService {
     } catch (_) {
       // بلا شبكة: الكاش أو الافتراضي المدمج.
     }
-    config.value = cfg;
-    if (!cfg.active) return;
-    try {
-      await _channel.invokeMethod('init', {
-        'appId': cfg.appId,
-        'testMode': cfg.testMode,
-      });
-      _nativeReady = true;
-    } catch (_) {
-      // منصة بلا إضافة (اختبارات/سطح مكتب): لا إعلانات، لا انهيار.
+    // التهيئة قبل نشر الإعدادات: إنشاء Banner قبل init كان يجعله
+    // يفشل صامتًا ولا يعيد المحاولة (سبب غياب البانر في v1.4.0).
+    if (cfg.active) {
+      try {
+        final ok = await _channel.invokeMethod<bool>('init', {
+              'appId': cfg.appId,
+              'testMode': cfg.testMode,
+            }) ??
+            false;
+        nativeReady.value = ok;
+        if (!ok) lastBannerResult.value = 'init-failed';
+      } catch (_) {
+        lastBannerResult.value = 'init-failed';
+      }
     }
+    config.value = cfg;
   }
 
   /// مكافأة اختيارية: تُعرض فقط بضغطة المستخدم. ترجع true عند
@@ -118,14 +132,16 @@ class AdsBanner extends StatelessWidget {
         builder: (context, _, _) {
           if (!ads.showBanner) return const SizedBox.shrink();
           return ValueListenableBuilder<bool>(
-            valueListenable: ads.bannerLoaded,
-            builder: (context, loaded, _) => AnimatedContainer(
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeOutCubic,
-              height: loaded ? 50 : 1,
-              alignment: Alignment.center,
-              child: const AndroidView(viewType: 'mangahub/banner'),
-            ),
+            valueListenable: ads.nativeReady,
+            builder: (context, ready, _) {
+              if (!ready) return const SizedBox.shrink();
+              // ارتفاع كامل 50px من البداية: الانهيار لـ1px كان يمنع
+              // SDK من تحميل/عرض البانر ويخفي الفشل.
+              return const SizedBox(
+                height: 50,
+                child: AndroidView(viewType: 'mangahub/banner'),
+              );
+            },
           );
         },
       ),

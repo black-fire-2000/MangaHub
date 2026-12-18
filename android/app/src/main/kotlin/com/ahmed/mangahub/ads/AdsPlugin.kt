@@ -119,6 +119,7 @@ object AdsPlugin {
             activity,
             object : BannerListener {
                 override fun onReceiveAd(view: View) {
+                    try { banner.showBanner() } catch (_: Throwable) {}
                     channel?.invokeMethod("bannerLoaded", null)
                 }
 
@@ -130,6 +131,13 @@ object AdsPlugin {
                 override fun onClick(view: View) {}
             }
         )
+
+        init {
+            banner.layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                (50 * activity.resources.displayMetrics.density).toInt()
+            )
+        }
 
         override fun getView(): View = banner
         override fun dispose() {
