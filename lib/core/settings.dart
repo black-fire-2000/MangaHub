@@ -23,6 +23,8 @@ enum AppThemeMode { dark, light, system }
 class AppSettings {
   final AppThemeMode themeMode;
   final bool arabic;
+  final String sourceLanguages; // 'ar' أو 'en' أو 'ar,en' — منفصلة عن لغة الواجهة
+  final bool sourceLanguagesChosen;
   final int startTab; // 0 المكتبة، 1 الاستكشاف، 2 السجل
   final bool recommendations;
   final bool recommendationNotifications;
@@ -121,9 +123,14 @@ class AppSettings {
   /// 0 = بلا حد.
   final int backupKeepCount;
 
+  Set<String> get sourceLanguageSet =>
+      sourceLanguages.split(',').where((e) => e.isNotEmpty).toSet();
+
   const AppSettings({
     this.themeMode = AppThemeMode.dark,
     this.arabic = true,
+    this.sourceLanguages = 'ar',
+    this.sourceLanguagesChosen = false,
     this.startTab = 0,
     this.recommendations = true,
     this.recommendationNotifications = true,
@@ -195,7 +202,7 @@ class AppSettings {
   });
 
   AppSettings copyWith({
-    AppThemeMode? themeMode, bool? arabic, int? startTab,
+    AppThemeMode? themeMode, bool? arabic, String? sourceLanguages, bool? sourceLanguagesChosen, int? startTab,
     bool? recommendations, bool? recommendationNotifications,
     bool? hideAdult, ReaderMode? readerMode, PageFit? pageFit,
     int? scrollDirection, bool? volumeKeys, bool? autoScroll,
@@ -221,6 +228,8 @@ class AppSettings {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       arabic: arabic ?? this.arabic,
+      sourceLanguages: sourceLanguages ?? this.sourceLanguages,
+      sourceLanguagesChosen: sourceLanguagesChosen ?? this.sourceLanguagesChosen,
       startTab: startTab ?? this.startTab,
       recommendations: recommendations ?? this.recommendations,
       recommendationNotifications:
@@ -298,7 +307,7 @@ class AppSettings {
 
   /// إعدادات قابلة للنسخ الاحتياطي (بدون كوكيز المصادر).
   Map<String, dynamic> toBackupJson() => {
-        'themeMode': themeMode.index, 'arabic': arabic,
+        'themeMode': themeMode.index, 'arabic': arabic, 'sourceLanguages': sourceLanguages, 'sourceLanguagesChosen': sourceLanguagesChosen,
         'startTab': startTab, 'recommendations': recommendations,
         'recommendationNotifications': recommendationNotifications,
         'hideAdult': hideAdult, 'readerMode': readerMode.index,
@@ -388,6 +397,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     state = AppSettings(
       themeMode: AppThemeMode.values[themeIdx.clamp(0, 2)],
       arabic: p.getBool('arabic') ?? true,
+      sourceLanguages: p.getString('sourceLanguages') ?? 'ar',
+      sourceLanguagesChosen: p.getBool('sourceLanguagesChosen') ?? false,
       startTab: (p.getInt('startTabV2') ?? 0).clamp(0, 2),
       recommendations: p.getBool('recommendations') ?? true,
       recommendationNotifications:
@@ -474,6 +485,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final s = state;
     await p.setInt('themeMode', s.themeMode.index);
     await p.setBool('arabic', s.arabic);
+    await p.setString('sourceLanguages', s.sourceLanguages);
+    await p.setBool('sourceLanguagesChosen', s.sourceLanguagesChosen);
     await p.setInt('startTabV2', s.startTab);
     await p.setBool('recommendations', s.recommendations);
     await p.setBool('recommendationNotifications', s.recommendationNotifications);
@@ -557,7 +570,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void clearAutoBackupFolder() {
     state = AppSettings(
-      themeMode: state.themeMode, arabic: state.arabic,
+      themeMode: state.themeMode, arabic: state.arabic, sourceLanguages: state.sourceLanguages, sourceLanguagesChosen: state.sourceLanguagesChosen,
       startTab: state.startTab, recommendations: state.recommendations,
       recommendationNotifications: state.recommendationNotifications,
       hideAdult: state.hideAdult, readerMode: state.readerMode,
@@ -702,6 +715,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     update((s) => s.copyWith(
           themeMode: AppThemeMode.values[i('themeMode', 0).clamp(0, 2)],
           arabic: b('arabic', true),
+          sourceLanguages: (j['sourceLanguages'] ?? 'ar').toString(),
+          sourceLanguagesChosen: b('sourceLanguagesChosen', false),
           startTab: i('startTab', 0).clamp(0, 2),
           recommendations: b('recommendations', true),
           recommendationNotifications: b('recommendationNotifications', true),

@@ -73,6 +73,7 @@ class ApiSource implements MangaSource {
   bool get _isProComic => _protocol == 'publicSeries';
   bool get _isSeriesRest => _protocol == 'seriesRest';
   bool get _isSeoLogin => _protocol == 'seoLogin';
+  bool get _isMangaDex => _protocol == 'mangadex';
 
   // ── seriesRest (REST عام من JSON) ──
   String _tpl(String key, String fallback, Map<String, String> vars) {
@@ -171,8 +172,69 @@ class ApiSource implements MangaSource {
 
   String _mtSlug(MangaItem item) => Uri.parse(item.url).pathSegments.last;
 
+
+  // ── MangaDex (API رسمي، إنجليزي) ──
+  MangaItem _dexItem(Map<String, dynamic> j) {
+    final id = (j['id'] ?? '').toString();
+    final attrs = j['attributes'] is Map
+        ? Map<String, dynamic>.from(j['attributes'] as Map)
+        : const <String, dynamic>{};
+    String titleOf(dynamic v) {
+      if (v is Map) {
+        return (v['en'] ?? v.values.firstOrNull ?? '').toString();
+      }
+      return '';
+    }
+    var title = titleOf(attrs['title']);
+    if (title.isEmpty) {
+      for (final alt in _maps(attrs['altTitles'])) {
+        title = titleOf(alt);
+        if (title.isNotEmpty) break;
+      }
+    }
+    String? cover;
+    for (final rel in _maps(j['relationships'])) {
+      if (rel['type'] == 'cover_art' && rel['attributes'] is Map) {
+        final file = (rel['attributes'] as Map)['fileName'];
+        if (file != null) {
+          cover = 'https://uploads.mangadex.org/covers/$id/$file.256.jpg';
+        }
+      }
+    }
+    final tags = _maps(attrs['tags'])
+        .map((t) => t['attributes'] is Map
+            ? titleOf((t['attributes'] as Map)['name'])
+            : '')
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return MangaItem(
+      sourceId: config.id,
+      url: '${config.baseUrl}/title/$id',
+      title: title.isEmpty ? id : title,
+      coverUrl: cover,
+      status: attrs['status']?.toString(),
+      description: titleOf(attrs['description']),
+      genres: tags,
+      language: 'en',
+    );
+  }
+
+  Future<List<MangaItem>> _dexList(String extra) async {
+    final data = await _getJson('$_apiBase/manga?limit=30'
+        '&availableTranslatedLanguage[]=en&includes[]=cover_art'
+        '&contentRating[]=safe&contentRating[]=suggestive$extra');
+    return _maps(data is Map ? data['data'] : null)
+        .map(_dexItem)
+        .where((i) => i.title.isNotEmpty)
+        .toList();
+  }
+
   @override
   Future<List<MangaItem>> latest({int page = 1}) async {
+    if (_isMangaDex) {
+      return _dexList(
+          '&offset=${(page - 1) * 30}&order[latestUploadedChapter]=desc');
+    }
     if (_isSwat) {
       final data = await _getJson(
           '$_apiBase/series/releases?page_size=30&page=$page');
@@ -224,6 +286,10 @@ class ApiSource implements MangaSource {
 
   @override
   Future<List<MangaItem>> search(String query) async {
+    if (_isMangaDex) {
+      return _dexList(
+          '&title=${Uri.encodeQueryComponent(query)}&order[followedCount]=desc');
+    }
     if (_isSwat) {
       final data = await _getJson(
           '$_apiBase/series/?search=${Uri.encodeQueryComponent(query)}&page_size=30');
@@ -271,6 +337,43 @@ class ApiSource implements MangaSource {
 
   @override
   Future<MangaDetails> details(MangaItem item) async {
+    if (_isMangaDex) {
+      final id = Uri.parse(item.url).pathSegments.last;
+      final chapters = <ChapterItem>[];
+      final seenNumbers = <double>{};
+      var offset = 0;
+      while (offset < 10000) {
+        final data = await _getJson('$_apiBase/manga/$id/feed'
+            '?translatedLanguage[]=en&order[chapter]=asc'
+            '&limit=500&offset=$offset'
+            '&contentRating[]=safe&contentRating[]=suggestive');
+        final list = _maps(data is Map ? data['data'] : null);
+        if (list.isEmpty) break;
+        for (final c in list) {
+          final attrs = c['attributes'] is Map
+              ? Map<String, dynamic>.from(c['attributes'] as Map)
+              : const <String, dynamic>{};
+          final pages = (attrs['pages'] as num?)?.toInt() ?? 0;
+          if (pages <= 0 || attrs['externalUrl'] != null) continue;
+          final number =
+              double.tryParse((attrs['chapter'] ?? '').toString()) ?? 0;
+          if (!seenNumbers.add(number)) continue;
+          final title = (attrs['title'] ?? '').toString().trim();
+          chapters.add(ChapterItem(
+            url: '${config.baseUrl}/chapter/${c['id']}',
+            title: title.isNotEmpty
+                ? 'Chapter ${number.toStringAsFixed(number % 1 == 0 ? 0 : 1)}: $title'
+                : 'Chapter ${number.toStringAsFixed(number % 1 == 0 ? 0 : 1)}',
+            number: number,
+          ));
+        }
+        offset += list.length;
+        final total = (data is Map ? (data['total'] as num?)?.toInt() : null) ?? 0;
+        if (offset >= total) break;
+      }
+      chapters.sort((a, b) => b.number.compareTo(a.number));
+      return MangaDetails(item, chapters);
+    }
     if (_isSwat) {
       final id = _swatId(item);
       final work = await _getJson('$_apiBase/series/$id/');
@@ -442,6 +545,24 @@ class ApiSource implements MangaSource {
 
   @override
   Future<List<String>> pages(ChapterItem chapter) async {
+    if (_isMangaDex) {
+      final id = Uri.parse(chapter.url).pathSegments.last;
+      final data = await _getJson('$_apiBase/at-home/server/$id');
+      if (data is! Map) throw SourceFailure(config.id, 'no pages');
+      final base = (data['baseUrl'] ?? '').toString();
+      final ch = data['chapter'] is Map
+          ? Map<String, dynamic>.from(data['chapter'] as Map)
+          : const <String, dynamic>{};
+      final hash = (ch['hash'] ?? '').toString();
+      final files = ((ch['dataSaver'] ?? ch['data']) as List? ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (base.isEmpty || hash.isEmpty || files.isEmpty) {
+        throw SourceFailure(config.id, 'no pages');
+      }
+      return [for (final f in files) '$base/data-saver/$hash/$f'];
+    }
     if (_isSwat) {
       final id = Uri.parse(chapter.url).pathSegments.last;
       final data = await _getJson('$_apiBase/chapters/$id/');

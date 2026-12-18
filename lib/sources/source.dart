@@ -26,6 +26,7 @@ class SourceConfig {
   final String searchTemplate; // يحتوي {q}
   final String mangaPrefix;
   final bool enabled;
+  final String language; // 'ar' أو 'en'
   final int version;
   final Map<String, String> selectors; // محددات CSS مخصصة
   final Map<String, String> headers; // ترويسات مخصصة
@@ -41,6 +42,7 @@ class SourceConfig {
     this.searchTemplate = '/?s={q}',
     this.mangaPrefix = '/manga/',
     this.enabled = true,
+    this.language = 'ar',
     this.version = 1,
     this.selectors = const {},
     this.headers = const {},
@@ -50,7 +52,7 @@ class SourceConfig {
   SourceConfig copyWith({
     String? name, String? baseUrl, SourceEngineType? engine,
     String? iconUrl, String? latestPath, String? searchTemplate,
-    String? mangaPrefix, bool? enabled, int? version,
+    String? mangaPrefix, bool? enabled, String? language, int? version,
     Map<String, String>? selectors, Map<String, String>? headers,
     Map<String, dynamic>? api,
   }) {
@@ -64,6 +66,7 @@ class SourceConfig {
       searchTemplate: searchTemplate ?? this.searchTemplate,
       mangaPrefix: mangaPrefix ?? this.mangaPrefix,
       enabled: enabled ?? this.enabled,
+      language: language ?? this.language,
       version: version ?? this.version,
       selectors: selectors ?? this.selectors,
       headers: headers ?? this.headers,
@@ -81,6 +84,7 @@ class SourceConfig {
         'searchTemplate': searchTemplate,
         'mangaPrefix': mangaPrefix,
         'enabled': enabled,
+        'language': language,
         'version': version,
         if (selectors.isNotEmpty) 'selectors': selectors,
         if (headers.isNotEmpty) 'headers': headers,
@@ -112,6 +116,7 @@ class SourceConfig {
       searchTemplate: str('searchTemplate', '/?s={q}'),
       mangaPrefix: str('mangaPrefix', '/manga/'),
       enabled: j['enabled'] is bool ? j['enabled'] as bool : true,
+      language: str('language', 'ar').toLowerCase() == 'en' ? 'en' : 'ar',
       version: (j['version'] as num?)?.toInt() ?? 1,
       selectors: strMap(j['selectors']),
       headers: strMap(j['headers']),

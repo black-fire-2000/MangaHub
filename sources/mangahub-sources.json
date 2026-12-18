@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "app": "mangahub-sources",
-  "version": 4,
-  "updatedAt": "2026-12-17",
-  "note": "ملف مصادر مانجا هاب الرسمي: التطبيق يحدّث مصادره منه تلقائيًا من GitHub. عدّل أماكن السحب هنا وارفع version عند كل تغيير.",
+  "version": 5,
+  "updatedAt": "2026-12-18",
+  "note": "Official MangaHub sources file: the app updates its sources from GitHub. Each source has a language (ar/en); only the user's chosen languages appear.",
   "sources": [
     {
       "id": "teamx",
@@ -17,7 +17,8 @@
       "version": 2,
       "selectors": {
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "rocks",
@@ -32,7 +33,8 @@
       "selectors": {
         "chapterLink": "a[href*='/chapter']",
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "lava",
@@ -51,7 +53,8 @@
         "link": "a[href]",
         "chapterLink": "#chapterlist a, .eplister a",
         "pageImage": "#readerarea img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "asq",
@@ -70,7 +73,8 @@
         "link": "a[href]",
         "chapterLink": ".wp-manga-chapter a",
         "pageImage": ".reading-content img, .page-break img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "swat",
@@ -83,7 +87,8 @@
       "api": {
         "type": "appswat",
         "apiBase": "https://appswat.com/v2/api/v2"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "mangatime",
@@ -98,7 +103,8 @@
       },
       "headers": {
         "X-MT-Platform": "web"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "procomic",
@@ -111,7 +117,8 @@
       "api": {
         "type": "publicSeries",
         "refererPath": "/ar"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "kenmanga",
@@ -130,7 +137,8 @@
         "link": "a[href]",
         "chapterLink": ".wp-manga-chapter a",
         "pageImage": ".reading-content img, .page-break img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "starz",
@@ -149,7 +157,8 @@
         "link": "a[href]",
         "chapterLink": ".wp-manga-chapter a",
         "pageImage": ".reading-content img, .page-break img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "mangatuk",
@@ -164,7 +173,8 @@
       "selectors": {
         "chapterLink": "a[href*='/chapter']",
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "ares",
@@ -179,7 +189,8 @@
       "selectors": {
         "chapterLink": "a[href*='/chapter']",
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "lekmanga",
@@ -194,7 +205,8 @@
       "selectors": {
         "chapterLink": "a[href*='/chapter']",
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "azora",
@@ -209,7 +221,8 @@
       "selectors": {
         "chapterLink": "a[href*='/chapter']",
         "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "lionz",
@@ -228,7 +241,8 @@
         "link": "a[href]",
         "chapterLink": ".wp-manga-chapter a",
         "pageImage": ".reading-content img, .page-break img"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "asscans",
@@ -244,7 +258,8 @@
       "selectors": {
         "chapterLink": "a[href*='/reader/']",
         "pageImage": "img[src*='/uploads/comics/chapters/']"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "manhwalek",
@@ -259,7 +274,8 @@
       "version": 1,
       "selectors": {
         "pageImage": "img[src*='image-']"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "daoscans",
@@ -275,7 +291,8 @@
       "selectors": {
         "chapterLink": "a[href*='/chapter/']",
         "pageUrlPattern": "(/api/chapter-pages/[0-9a-f-]+\\?part=\\d+)"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "arabicmanga",
@@ -296,7 +313,8 @@
         "pagesPath": "/api/chapters/{id}/pages",
         "pageImagePath": "/api/chapters/{id}/pages/{position}",
         "coverPath": "/api/covers/{id}?w=480"
-      }
+      },
+      "language": "ar"
     },
     {
       "id": "madox",
@@ -317,6 +335,92 @@
           "{base}/api/browse/w/{wid}/chapter/{n}",
           "{base}/api/chapters/{wid}-{n}/pages"
         ]
+      },
+      "language": "ar"
+    },
+    {
+      "id": "mangadex",
+      "name": "MangaDex",
+      "baseUrl": "https://mangadex.org",
+      "engine": "api",
+      "language": "en",
+      "latestPath": "/",
+      "searchTemplate": "/search?q={q}",
+      "mangaPrefix": "/title/",
+      "enabled": true,
+      "version": 1,
+      "headers": {
+        "User-Agent": "MangaHub/1.3.8"
+      },
+      "api": {
+        "type": "mangadex",
+        "apiBase": "https://api.mangadex.org"
+      }
+    },
+    {
+      "id": "mangaread",
+      "name": "MangaRead",
+      "baseUrl": "https://www.mangaread.org",
+      "engine": "madara",
+      "language": "en",
+      "latestPath": "/manga/?m_orderby=latest",
+      "searchTemplate": "/?s={q}&post_type=wp-manga",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1
+    },
+    {
+      "id": "mangapill",
+      "name": "MangaPill",
+      "baseUrl": "https://mangapill.com",
+      "engine": "generic",
+      "language": "en",
+      "latestPath": "/mangas/new",
+      "searchTemplate": "/search?q={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "headers": {
+        "Referer": "https://mangapill.com/"
+      },
+      "selectors": {
+        "listItem": "a[href^='/manga/']",
+        "chapterLink": "a[href^='/chapters/']",
+        "pageImage": "img.js-page"
+      }
+    },
+    {
+      "id": "mgeko",
+      "name": "Mgeko",
+      "baseUrl": "https://www.mgeko.cc",
+      "engine": "generic",
+      "language": "en",
+      "latestPath": "/jumbo/manga/",
+      "searchTemplate": "/search/?search={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "selectors": {
+        "listItem": "li.novel-item",
+        "title": "h4.novel-title",
+        "chapterLink": "a[href*='/reader/en/']",
+        "pageImage": "img.mgr-page"
+      }
+    },
+    {
+      "id": "demonicscans",
+      "name": "Demonic Scans",
+      "baseUrl": "https://demonicscans.org",
+      "engine": "generic",
+      "language": "en",
+      "latestPath": "/lastupdates.php?list=2",
+      "searchTemplate": "/search.php?manga={q}",
+      "mangaPrefix": "/manga/",
+      "enabled": true,
+      "version": 1,
+      "selectors": {
+        "chapterLink": "a[href*='chaptered.php']",
+        "pageImage": "img[src*='mangafirst.org']"
       }
     }
   ]

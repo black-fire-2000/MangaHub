@@ -86,7 +86,7 @@ class MainActivity : FlutterFragmentActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "notify" -> result.success(notify(
-                        call.argument<String>("title") ?: "مانجا هاب",
+                        call.argument<String>("title") ?: "MangaHub",
                         call.argument<String>("body") ?: ""))
                     "cancelSourceAlerts" -> {
                         cancelSourceAlerts(); result.success(null)
@@ -105,7 +105,7 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "biometricAvailable" -> result.success(biometricAvailable())
                     "authenticateBiometric" -> authenticateBiometric(
-                        call.argument<String>("title") ?: "مانجا هاب", result)
+                        call.argument<String>("title") ?: "MangaHub", result)
                     "deleteUri" -> result.success(
                         deleteUri(call.argument<String>("uri") ?: ""))
                     "listPublicBackups" -> result.success(listPublicBackups())
@@ -183,7 +183,7 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "createShortcut" -> result.success(createShortcut(
                         call.argument<String>("key") ?: "",
-                        call.argument<String>("title") ?: "مانجا هاب"))
+                        call.argument<String>("title") ?: "MangaHub"))
                     "pickFile" -> {
                         pendingResult = result; pendingAction = "pickFile"
                         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -737,7 +737,7 @@ class MainActivity : FlutterFragmentActivity() {
             getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(
-                "mangahub", "مانجا هاب", NotificationManager.IMPORTANCE_DEFAULT))
+                "mangahub", "MangaHub", NotificationManager.IMPORTANCE_DEFAULT))
         }
         val notification = NotificationCompat.Builder(this, "mangahub")
             .setSmallIcon(android.R.drawable.ic_dialog_info)

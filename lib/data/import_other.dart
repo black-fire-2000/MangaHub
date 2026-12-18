@@ -63,7 +63,7 @@ ImportPreview parseOtherAppBackup(Uint8List bytes) {
       return _parseJsonText(text);
     } catch (_) {
       throw const FormatException(
-          'هذا ملف Mihon بصيغة .tachibk (Protobuf) وهي غير مدعومة في مانجا هاب حاليًا. '
+          'هذا ملف Mihon بصيغة .tachibk (Protobuf) وهي غير مدعومة في MangaHub حاليًا. '
           'صدّر من Mihon نسخة JSON إن توفرت، أو انقل أعمالك يدويًا.');
     }
   }

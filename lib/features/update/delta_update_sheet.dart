@@ -6,7 +6,7 @@ import 'package:flutter/physics.dart';
 import '../../ui/widgets.dart';
 import 'delta_update_service.dart';
 
-/// Arabic RTL update sheet in Manga Hub identity: calm blue accent, glass
+/// Arabic RTL update sheet in MangaHub identity: calm blue accent, glass
 /// surface (floating chrome only), spring entrance, press scale 0.97, no
 /// ripple. Every button is wired: check -> download patch (or full APK on
 /// any failure) -> verify -> system installer.

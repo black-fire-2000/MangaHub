@@ -597,7 +597,8 @@ Future<void> updateSourcesFromGithub(
   }
   if (!context.mounted) return;
   final mine = ref.read(userSourcesProvider);
-  final result = mergeCatalog(mine, catalog.sources);
+  final result = mergeCatalog(mine, catalog.sources,
+      languages: ref.read(settingsProvider).sourceLanguageSet);
   if (result.summary.isEmpty) {
     snack('مصادرك محدثة أصلًا (إصدار الملف ${catalog.version})',
         'Already up to date (file version ${catalog.version})');

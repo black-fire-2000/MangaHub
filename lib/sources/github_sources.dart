@@ -70,6 +70,7 @@ class SourcesMerge {
   List<SourceConfig> local,
   List<SourceConfig> remote, {
   bool addNew = true,
+  Set<String>? languages,
 }) {
   final added = <String>[];
   final updated = <String>[];
@@ -78,7 +79,7 @@ class SourcesMerge {
   for (final inc in remote) {
     final i = merged.indexWhere((c) => c.id == inc.id);
     if (i < 0) {
-      if (addNew) {
+      if (addNew && (languages == null || languages.contains(inc.language))) {
         merged.add(inc);
         added.add(inc.name);
       }

@@ -33,7 +33,7 @@ import 'reader.dart';
 import 'screens.dart' show CaptchaScreen, SourceBrowseScreen, openDetail;
 import 'widgets.dart';
 
-/// صفحة العمل بهوية مانجا هاب: غلاف قابل للتكبير، بطاقة معلومات،
+/// صفحة العمل بهوية MangaHub: غلاف قابل للتكبير، بطاقة معلومات،
 /// وصف وتصنيفات وذات صلة، فصول كاملة ببحث وترتيب وتحديد،
 /// شريط قراءة سفلي وحفظ/تنزيل وقائمة خيارات.
 class DetailScreen extends ConsumerStatefulWidget {

@@ -140,7 +140,7 @@ class MangaHubApp extends ConsumerWidget {
     }
 
     return MaterialApp(
-      title: 'مانجا هاب',
+      title: 'MangaHub',
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
@@ -180,6 +180,7 @@ class Shell extends ConsumerStatefulWidget {
 class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   int? _index; // يبدأ من «إفتح عند البدأ» بعد تحميل الإعدادات
   bool _startupDone = false;
+  bool _langAsked = false;
 
   @override
   void initState() {
@@ -299,7 +300,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       if (!result.summary.isEmpty) {
         ref.read(userSourcesProvider.notifier).replaceAll(result.merged);
         await SystemBridge.notify(
-          'تحديث مصادر مانجا هاب',
+          'تحديث مصادر MangaHub',
           result.summary.summaryAr(),
         );
       }
@@ -342,6 +343,12 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final s = S(settings.arabic);
+    if (settings.loaded && !settings.sourceLanguagesChosen && !_langAsked) {
+      _langAsked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) pickSourceLanguages(context, ref);
+      });
+    }
     _index ??= settings.startTab.clamp(0, 2);
     final index = _index!;
     final titles = [s.library, s.explore, s.history, s.settings];

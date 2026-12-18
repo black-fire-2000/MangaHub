@@ -152,6 +152,63 @@ Future<int?> pickOption(
   );
 }
 
+
+/// اختيار لغات المصادر (متعدد): عربي/إنجليزي/الاتنين — منفصلة عن
+/// لغة الواجهة، والمكتبة والمفضلة لا تتأثر.
+Future<void> pickSourceLanguages(BuildContext context, WidgetRef ref) async {
+  final settings = ref.read(settingsProvider);
+  final s = S(settings.arabic);
+  final selected = {...settings.sourceLanguageSet};
+  if (selected.isEmpty) selected.add('ar');
+  final ok = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocal) => AlertDialog(
+        title: Text(s.ar ? 'لغات المصادر' : 'Source languages'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(s.ar
+              ? 'اختر لغة المصادر التي تظهر في الاستكشاف. يمكنك تغييرها أي وقت من الإعدادات، ومكتبتك لا تتأثر.'
+              : 'Choose which source languages appear in Explore. Change anytime in Settings; your library is unaffected.'),
+          const SizedBox(height: 12),
+          for (final (code, label) in [('ar', 'العربية'), ('en', 'English')])
+            Pressable(
+              onTap: () => setLocal(() {
+                if (selected.contains(code)) {
+                  if (selected.length > 1) selected.remove(code);
+                } else {
+                  selected.add(code);
+                }
+              }),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(children: [
+                  Icon(
+                      selected.contains(code)
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      color: calmBlue),
+                  const SizedBox(width: 14),
+                  Text(label, style: const TextStyle(fontSize: 16.5)),
+                ]),
+              ),
+            ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(s.ar ? 'حفظ' : 'Save')),
+        ],
+      ),
+    ),
+  );
+  if (ok == true) {
+    final langs = ['ar', 'en'].where(selected.contains).join(',');
+    ref.read(settingsProvider.notifier).update((st) => st.copyWith(
+        sourceLanguages: langs, sourceLanguagesChosen: true));
+  }
+}
+
 // ───────────────────────── القائمة الرئيسية ─────────────────────────
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -284,6 +341,14 @@ class AppearanceSettingsPage extends ConsumerWidget {
             notifier.update((st) => st.copyWith(arabic: v == 0));
           }
         },
+      ),
+      settingRow(
+        title: s.ar ? 'لغات المصادر' : 'Source languages',
+        subtitle: [
+          if (settings.sourceLanguageSet.contains('ar')) 'العربية',
+          if (settings.sourceLanguageSet.contains('en')) 'English',
+        ].join(' + '),
+        onTap: () => pickSourceLanguages(context, ref),
       ),
       settingRow(
         title: s.ar ? 'لون التمييز' : 'Accent colour',
@@ -1360,7 +1425,7 @@ class TextPage extends StatelessWidget {
 }
 
 const _termsAr = '''
-مانجا هاب قارئ شخصي يعرض محتوى من مواقع خارجية يختارها المستخدم بنفسه من قسم الاستكشاف. التطبيق لا يستضيف أي محتوى ولا يملك حقوق الأعمال المعروضة؛ كل عمل يبقى ملكًا لأصحابه وللموقع الذي نُشر عليه.
+MangaHub قارئ شخصي يعرض محتوى من مواقع خارجية يختارها المستخدم بنفسه من قسم الاستكشاف. التطبيق لا يستضيف أي محتوى ولا يملك حقوق الأعمال المعروضة؛ كل عمل يبقى ملكًا لأصحابه وللموقع الذي نُشر عليه.
 
 باستخدامك التطبيق فأنت مسؤول عن اختيار المصادر التي تدخلها وعن احترام قوانين بلدك وحقوق النشر. التنزيل للاستخدام الشخصي فقط، ولا يجوز إعادة نشر الفصول المنزّلة أو بيعها.
 
@@ -1368,7 +1433,7 @@ const _termsAr = '''
 ''';
 
 const _termsEn = '''
-Manga Hub is a personal reader that displays content from external sites the user chooses in Explore. The app hosts no content and owns no rights to the works shown; each work belongs to its owners and the site that published it.
+MangaHub is a personal reader that displays content from external sites the user chooses in Explore. The app hosts no content and owns no rights to the works shown; each work belongs to its owners and the site that published it.
 
 By using the app you are responsible for the sources you open and for respecting your local laws and copyright. Downloads are for personal use only and must not be redistributed or sold.
 
@@ -1596,7 +1661,7 @@ class BackupSettingsPage extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(s.ar
-                ? 'الملف ليس نسخة احتياطية صالحة لمانجا هاب'
+                ? 'الملف ليس نسخة احتياطية صالحة لMangaHub'
                 : 'Not a valid MangaHub backup file')));
       }
     }

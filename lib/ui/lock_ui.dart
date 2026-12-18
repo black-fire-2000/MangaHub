@@ -6,7 +6,7 @@ import '../data/app_lock.dart';
 import '../data/services.dart';
 import 'widgets.dart';
 
-/// لوحة أرقام PIN بهوية مانجا هاب.
+/// لوحة أرقام PIN بهوية MangaHub.
 class PinPad extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
@@ -401,7 +401,7 @@ Future<bool> authenticateUser(BuildContext context, WidgetRef ref,
   if (settings.lockUseBiometric &&
       await SystemBridge.biometricAvailable()) {
     final ok = await SystemBridge.authenticateBiometric(
-        title ?? (ar ? 'افتح مانجا هاب' : 'Unlock Manga Hub'));
+        title ?? (ar ? 'افتح MangaHub' : 'Unlock MangaHub'));
     if (ok) return true;
     if (!context.mounted) return false;
   }
@@ -484,7 +484,7 @@ class _LockGateState extends ConsumerState<LockGate>
     if (!await SystemBridge.biometricAvailable()) return;
     _authenticating = true;
     final ok = await SystemBridge.authenticateBiometric(
-        settings.arabic ? 'افتح مانجا هاب' : 'Unlock Manga Hub');
+        settings.arabic ? 'افتح MangaHub' : 'Unlock MangaHub');
     _authenticating = false;
     if (ok && mounted) setState(() => _locked = false);
   }
@@ -526,7 +526,7 @@ class _LockGateState extends ConsumerState<LockGate>
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(28),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(ar ? 'مانجا هاب' : 'Manga Hub',
+                Text(ar ? 'MangaHub' : 'MangaHub',
                     style: const TextStyle(
                         fontSize: 30, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 36),

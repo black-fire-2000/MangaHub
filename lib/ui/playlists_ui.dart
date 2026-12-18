@@ -100,8 +100,8 @@ class PlaylistsScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(s.ar
-                ? 'الملف ليس قائمة قراءة من مانجا هاب'
-                : 'Not a Manga Hub reading-list file')));
+                ? 'الملف ليس قائمة قراءة من MangaHub'
+                : 'Not a MangaHub reading-list file')));
       }
     }
   }
