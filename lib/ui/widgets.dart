@@ -737,7 +737,7 @@ class SourceIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final host = Uri.parse(config.baseUrl).host;
+    final baseUri = Uri.parse(config.baseUrl);
     final color = _palette[config.id.hashCode.abs() % _palette.length];
     final fallback = Container(
       width: size,
@@ -764,8 +764,9 @@ class SourceIcon extends StatelessWidget {
       borderRadius: BorderRadius.circular(size * 0.28),
       child: CachedNetworkImage(
         imageUrl:
-            config.iconUrl ??
-            'https://www.google.com/s2/favicons?domain=$host&sz=128',
+            // أيقونة الموقع مباشرة من نطاقه — لا خدمة وسيطة (Google)
+            // تعرف مصادرك.
+            config.iconUrl ?? '${baseUri.scheme}://${baseUri.host}/favicon.ico',
         cacheManager: MangaHubCacheManager(),
         width: size,
         height: size,

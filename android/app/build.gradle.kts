@@ -99,6 +99,4 @@ flutter {
 
 dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
-    // Start.io (v1.4.0): بانر + مكافأة اختيارية فقط، بلا Splash/Return.
-    implementation("com.startapp:inapp-sdk:5.5.2")
 }
