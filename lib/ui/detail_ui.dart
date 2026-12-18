@@ -94,7 +94,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       if (_isLocal) {
         final chapters = await LocalImport.chaptersOf(widget.item.url);
         d = MangaDetails(
-          widget.item.copyWith(status: 'في الجهاز', language: 'محلي'),
+          widget.item.copyWith(
+              status: ref.read(settingsProvider).arabic
+                  ? 'في الجهاز'
+                  : 'On device',
+              language:
+                  ref.read(settingsProvider).arabic ? 'محلي' : 'Local'),
           chapters,
         );
       } else {
@@ -136,8 +141,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         () => _error = e is SourceFailure && e.captcha
             ? 'captcha'
             : e is TimeoutException
-            ? 'انتهت مهلة جلب الفصول من المصدر — تحقق من الاتصال وحاول مجددًا'
-            : 'تعذّر جلب الفصول من المصدر: $e',
+            ? (ref.read(settingsProvider).arabic
+                ? 'انتهت مهلة جلب الفصول من المصدر — تحقق من الاتصال وحاول مجددًا'
+                : 'Timed out fetching chapters — check your connection and retry')
+            : (ref.read(settingsProvider).arabic
+                ? 'تعذّر جلب الفصول من المصدر: $e'
+                : 'Could not fetch chapters from the source: $e'),
       );
     }
   }

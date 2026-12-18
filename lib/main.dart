@@ -32,11 +32,35 @@ void main() {
   runApp(const ProviderScope(child: MangaHubApp()));
 }
 
-class MangaHubApp extends ConsumerWidget {
+class MangaHubApp extends ConsumerStatefulWidget {
   const MangaHubApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MangaHubApp> createState() => _MangaHubAppState();
+}
+
+class _MangaHubAppState extends ConsumerState<MangaHubApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// لغة الجهاز تغيّرت: وضع «تلقائي» يتبعها فورًا (RTL/LTR معًا).
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    ref.read(settingsProvider.notifier).refreshSystemLanguage();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     applyAccent(settings.accentIndex);
     // FLAG_SECURE اختياري (مطفي افتراضيًا) — يُطبق فور تغيّره.
@@ -299,9 +323,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       final result = mergeCatalog(mine, catalog.sources, addNew: false);
       if (!result.summary.isEmpty) {
         ref.read(userSourcesProvider.notifier).replaceAll(result.merged);
+        final ar = ref.read(settingsProvider).arabic;
         await SystemBridge.notify(
-          'تحديث مصادر MangaHub',
-          result.summary.summaryAr(),
+          ar ? 'تحديث مصادر MangaHub' : 'MangaHub sources updated',
+          ar ? result.summary.summaryAr() : result.summary.summaryEn(),
         );
       }
     } catch (_) {}

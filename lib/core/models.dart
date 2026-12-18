@@ -77,6 +77,15 @@ class SourceFailure implements Exception {
 
 /// استخراج رقم الفصل من عنوان/رابط.
 double parseChapterNumber(String text) {
+  // الرقم بعد كلمة فصل/Chapter هو الفصل، لا تاريخ النشر بعده
+  // («Chapter 75 03 Dec 2026» كان يقرأ 2026 فينهار الترتيب والتكرار).
+  final kw = RegExp(r'(?:chapter|chap|ch|فصل)\.?\s*#?\s*(\d+(?:\.\d+)?)',
+          caseSensitive: false)
+      .firstMatch(text);
+  if (kw != null) return double.tryParse(kw.group(1)!) ?? 0;
+  // «31-eng-li 2 days ago» (Mgeko): الرقم في أول النص هو الفصل.
+  final lead = RegExp(r'^(\d+(?:\.\d+)?)-').firstMatch(text.trim());
+  if (lead != null) return double.tryParse(lead.group(1)!) ?? 0;
   final m = RegExp(r'(\d+(?:\.\d+)?)').allMatches(text).toList();
   if (m.isEmpty) return 0;
   // آخر رقم غالبًا هو رقم الفصل في الروابط، وأول رقم في العناوين العربية.

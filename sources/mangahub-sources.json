@@ -1,427 +1,589 @@
 {
-  "schemaVersion": 1,
-  "app": "mangahub-sources",
-  "version": 5,
-  "updatedAt": "2026-12-18",
-  "note": "Official MangaHub sources file: the app updates its sources from GitHub. Each source has a language (ar/en); only the user's chosen languages appear.",
-  "sources": [
-    {
-      "id": "teamx",
-      "name": "تيم إكس",
-      "baseUrl": "https://fareeqx.com",
-      "engine": "generic",
-      "latestPath": "/",
-      "searchTemplate": "/search?keyword={q}",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 2,
-      "selectors": {
-        "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "rocks",
-      "name": "روكس مانجا",
-      "baseUrl": "https://rocksmanga.com",
-      "engine": "generic",
-      "latestPath": "/browse",
-      "searchTemplate": "/browse?search={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/chapter']",
-        "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "lava",
-      "name": "لافا سكانز",
-      "baseUrl": "https://lavascans.com",
-      "engine": "themesia",
-      "latestPath": "/manga/?order=update",
-      "searchTemplate": "/?s={q}&post_type=wp-manga",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "listItem": ".listupd .bs, .bsx",
-        "title": ".tt",
-        "cover": "img",
-        "link": "a[href]",
-        "chapterLink": "#chapterlist a, .eplister a",
-        "pageImage": "#readerarea img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "asq",
-      "name": "مانجا العاشق",
-      "baseUrl": "https://3asq.online",
-      "engine": "madara",
-      "latestPath": "/manga/?m_orderby=latest",
-      "searchTemplate": "/?s={q}&post_type=wp-manga",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "listItem": ".page-item-detail, .c-tabs-item__content",
-        "title": ".post-title a, h3 a, h5 a",
-        "cover": "img",
-        "link": "a[href]",
-        "chapterLink": ".wp-manga-chapter a",
-        "pageImage": ".reading-content img, .page-break img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "swat",
-      "name": "سوات مانجا",
-      "baseUrl": "https://meshmanga.com",
-      "engine": "api",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 1,
-      "api": {
-        "type": "appswat",
-        "apiBase": "https://appswat.com/v2/api/v2"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "mangatime",
-      "name": "مانجا تايم",
-      "baseUrl": "https://mangatime.org",
-      "engine": "api",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 1,
-      "api": {
-        "type": "trpc"
-      },
-      "headers": {
-        "X-MT-Platform": "web"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "procomic",
-      "name": "ProComic عربي",
-      "baseUrl": "https://procomic.pro",
-      "engine": "api",
-      "mangaPrefix": "/ar/",
-      "enabled": true,
-      "version": 1,
-      "api": {
-        "type": "publicSeries",
-        "refererPath": "/ar"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "kenmanga",
-      "name": "كين مانجا عربي",
-      "baseUrl": "https://ar.kenmanga.com",
-      "engine": "madara",
-      "latestPath": "/manga/?m_orderby=latest",
-      "searchTemplate": "/?s={q}&post_type=wp-manga",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "listItem": ".page-item-detail, .c-tabs-item__content",
-        "title": ".post-title a, h3 a, h5 a",
-        "cover": "img",
-        "link": "a[href]",
-        "chapterLink": ".wp-manga-chapter a",
-        "pageImage": ".reading-content img, .page-break img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "starz",
-      "name": "مانجا ستارز",
-      "baseUrl": "https://starzmanga.org",
-      "engine": "madara",
-      "latestPath": "/manga/?m_orderby=latest",
-      "searchTemplate": "/?s={q}&post_type=wp-manga",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "listItem": ".page-item-detail, .c-tabs-item__content",
-        "title": ".post-title a, h3 a, h5 a",
-        "cover": "img",
-        "link": "a[href]",
-        "chapterLink": ".wp-manga-chapter a",
-        "pageImage": ".reading-content img, .page-break img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "mangatuk",
-      "name": "مانجاتك",
-      "baseUrl": "https://mangatuk.com",
-      "engine": "generic",
-      "latestPath": "/",
-      "searchTemplate": "/?s={q}",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/chapter']",
-        "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "ares",
-      "name": "أريس مانجا",
-      "baseUrl": "https://fl-ares.com",
-      "engine": "iken",
-      "latestPath": "/",
-      "searchTemplate": "/?s={q}",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/chapter']",
-        "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "lekmanga",
-      "name": "مانجا ليك",
-      "baseUrl": "https://lekmanga.net",
-      "engine": "iken",
-      "latestPath": "/",
-      "searchTemplate": "/?s={q}",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/chapter']",
-        "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "azora",
-      "name": "أزورا مانجا",
-      "baseUrl": "https://azorafly.com",
-      "engine": "iken",
-      "latestPath": "/",
-      "searchTemplate": "/?s={q}",
-      "mangaPrefix": "/series/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/chapter']",
-        "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "lionz",
-      "name": "مانجا ليونز",
-      "baseUrl": "https://lionzmanga.com",
-      "engine": "madara",
-      "latestPath": "/manga/?m_orderby=latest",
-      "searchTemplate": "/?s={q}&post_type=wp-manga",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "listItem": ".page-item-detail, .c-tabs-item__content",
-        "title": ".post-title a, h3 a, h5 a",
-        "cover": "img",
-        "link": "a[href]",
-        "chapterLink": ".wp-manga-chapter a",
-        "pageImage": ".reading-content img, .page-break img"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "asscans",
-      "name": "أساسن سكانز",
-      "baseUrl": "https://as-scans.net",
-      "engine": "generic",
-      "icon": "https://as-scans.net/icon.png",
-      "latestPath": "/comics",
-      "searchTemplate": "/comics?search={q}",
-      "mangaPrefix": "/comics/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/reader/']",
-        "pageImage": "img[src*='/uploads/comics/chapters/']"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "manhwalek",
-      "name": "مانهوا ليك",
-      "baseUrl": "https://manhwalek.com",
-      "engine": "generic",
-      "icon": "https://manhwalek.com/assets/favicon.png",
-      "latestPath": "/manga",
-      "searchTemplate": "/manga?search={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "pageImage": "img[src*='image-']"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "daoscans",
-      "name": "داو سكانز",
-      "baseUrl": "https://daoscans.com",
-      "engine": "generic",
-      "icon": "https://daoscans.com/favicon.svg",
-      "latestPath": "/manga",
-      "searchTemplate": "/manga?q={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='/chapter/']",
-        "pageUrlPattern": "(/api/chapter-pages/[0-9a-f-]+\\?part=\\d+)"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "arabicmanga",
-      "name": "مانجا عربية",
-      "baseUrl": "https://arabicmangaa.com",
-      "engine": "api",
-      "icon": "https://arabicmangaa.com/icons/android-192.png",
-      "latestPath": "/catalog",
-      "searchTemplate": "/catalog?q={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "api": {
-        "type": "seriesRest",
-        "listPath": "/api/series?published=1&sort=latest&offset={offset}",
-        "searchPath": "/api/series?published=1&q={q}",
-        "detailPath": "/api/series/{slug}?chapterPage={page}",
-        "pagesPath": "/api/chapters/{id}/pages",
-        "pageImagePath": "/api/chapters/{id}/pages/{position}",
-        "coverPath": "/api/covers/{id}?w=480"
-      },
-      "language": "ar"
-    },
-    {
-      "id": "madox",
-      "name": "مادوكس",
-      "baseUrl": "https://madoxmanga.com",
-      "engine": "api",
-      "icon": "https://madoxmanga.com/icon-192.png?v=2",
-      "latestPath": "/manga",
-      "searchTemplate": "/manga?q={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "api": {
-        "type": "seoLogin",
-        "pageCandidates": [
-          "{base}/api/works/{wid}/chapters/{n}/pages",
-          "{base}/api/works/{wid}/chapter/{n}",
-          "{base}/api/browse/w/{wid}/chapter/{n}",
-          "{base}/api/chapters/{wid}-{n}/pages"
-        ]
-      },
-      "language": "ar"
-    },
-    {
-      "id": "mangadex",
-      "name": "MangaDex",
-      "baseUrl": "https://mangadex.org",
-      "engine": "api",
-      "language": "en",
-      "latestPath": "/",
-      "searchTemplate": "/search?q={q}",
-      "mangaPrefix": "/title/",
-      "enabled": true,
-      "version": 1,
-      "headers": {
-        "User-Agent": "MangaHub/1.3.8"
-      },
-      "api": {
-        "type": "mangadex",
-        "apiBase": "https://api.mangadex.org"
-      }
-    },
-    {
-      "id": "mangaread",
-      "name": "MangaRead",
-      "baseUrl": "https://www.mangaread.org",
-      "engine": "madara",
-      "language": "en",
-      "latestPath": "/manga/?m_orderby=latest",
-      "searchTemplate": "/?s={q}&post_type=wp-manga",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1
-    },
-    {
-      "id": "mangapill",
-      "name": "MangaPill",
-      "baseUrl": "https://mangapill.com",
-      "engine": "generic",
-      "language": "en",
-      "latestPath": "/mangas/new",
-      "searchTemplate": "/search?q={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "headers": {
-        "Referer": "https://mangapill.com/"
-      },
-      "selectors": {
-        "listItem": "a[href^='/manga/']",
-        "chapterLink": "a[href^='/chapters/']",
-        "pageImage": "img.js-page"
-      }
-    },
-    {
-      "id": "mgeko",
-      "name": "Mgeko",
-      "baseUrl": "https://www.mgeko.cc",
-      "engine": "generic",
-      "language": "en",
-      "latestPath": "/jumbo/manga/",
-      "searchTemplate": "/search/?search={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "listItem": "li.novel-item",
-        "title": "h4.novel-title",
-        "chapterLink": "a[href*='/reader/en/']",
-        "pageImage": "img.mgr-page"
-      }
-    },
-    {
-      "id": "demonicscans",
-      "name": "Demonic Scans",
-      "baseUrl": "https://demonicscans.org",
-      "engine": "generic",
-      "language": "en",
-      "latestPath": "/lastupdates.php?list=2",
-      "searchTemplate": "/search.php?manga={q}",
-      "mangaPrefix": "/manga/",
-      "enabled": true,
-      "version": 1,
-      "selectors": {
-        "chapterLink": "a[href*='chaptered.php']",
-        "pageImage": "img[src*='mangafirst.org']"
-      }
-    }
-  ]
+ "schemaVersion": 1,
+ "app": "mangahub-sources",
+ "version": 6,
+ "updatedAt": "2026-12-18",
+ "note": "Official MangaHub sources file: the app updates its sources from GitHub. Each source has a language (ar/en); only the user's chosen languages appear. v6: 15 English sources, each live-verified (search + chapters + reader pages).",
+ "sources": [
+  {
+   "id": "teamx",
+   "name": "تيم إكس",
+   "baseUrl": "https://fareeqx.com",
+   "engine": "generic",
+   "latestPath": "/",
+   "searchTemplate": "/search?keyword={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 2,
+   "selectors": {
+    "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "rocks",
+   "name": "روكس مانجا",
+   "baseUrl": "https://rocksmanga.com",
+   "engine": "generic",
+   "latestPath": "/browse",
+   "searchTemplate": "/browse?search={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/chapter']",
+    "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "lava",
+   "name": "لافا سكانز",
+   "baseUrl": "https://lavascans.com",
+   "engine": "themesia",
+   "latestPath": "/manga/?order=update",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": ".listupd .bs, .bsx",
+    "title": ".tt",
+    "cover": "img",
+    "link": "a[href]",
+    "chapterLink": "#chapterlist a, .eplister a",
+    "pageImage": "#readerarea img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "asq",
+   "name": "مانجا العاشق",
+   "baseUrl": "https://3asq.online",
+   "engine": "madara",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": ".page-item-detail, .c-tabs-item__content",
+    "title": ".post-title a, h3 a, h5 a",
+    "cover": "img",
+    "link": "a[href]",
+    "chapterLink": ".wp-manga-chapter a",
+    "pageImage": ".reading-content img, .page-break img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "swat",
+   "name": "سوات مانجا",
+   "baseUrl": "https://meshmanga.com",
+   "engine": "api",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "api": {
+    "type": "appswat",
+    "apiBase": "https://appswat.com/v2/api/v2"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "mangatime",
+   "name": "مانجا تايم",
+   "baseUrl": "https://mangatime.org",
+   "engine": "api",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "api": {
+    "type": "trpc"
+   },
+   "headers": {
+    "X-MT-Platform": "web"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "procomic",
+   "name": "ProComic عربي",
+   "baseUrl": "https://procomic.pro",
+   "engine": "api",
+   "mangaPrefix": "/ar/",
+   "enabled": true,
+   "version": 1,
+   "api": {
+    "type": "publicSeries",
+    "refererPath": "/ar"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "kenmanga",
+   "name": "كين مانجا عربي",
+   "baseUrl": "https://ar.kenmanga.com",
+   "engine": "madara",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": ".page-item-detail, .c-tabs-item__content",
+    "title": ".post-title a, h3 a, h5 a",
+    "cover": "img",
+    "link": "a[href]",
+    "chapterLink": ".wp-manga-chapter a",
+    "pageImage": ".reading-content img, .page-break img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "starz",
+   "name": "مانجا ستارز",
+   "baseUrl": "https://starzmanga.org",
+   "engine": "madara",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": ".page-item-detail, .c-tabs-item__content",
+    "title": ".post-title a, h3 a, h5 a",
+    "cover": "img",
+    "link": "a[href]",
+    "chapterLink": ".wp-manga-chapter a",
+    "pageImage": ".reading-content img, .page-break img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "mangatuk",
+   "name": "مانجاتك",
+   "baseUrl": "https://mangatuk.com",
+   "engine": "generic",
+   "latestPath": "/",
+   "searchTemplate": "/?s={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/chapter']",
+    "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "ares",
+   "name": "أريس مانجا",
+   "baseUrl": "https://fl-ares.com",
+   "engine": "iken",
+   "latestPath": "/",
+   "searchTemplate": "/?s={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/chapter']",
+    "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "lekmanga",
+   "name": "مانجا ليك",
+   "baseUrl": "https://lekmanga.net",
+   "engine": "iken",
+   "latestPath": "/",
+   "searchTemplate": "/?s={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/chapter']",
+    "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "azora",
+   "name": "أزورا مانجا",
+   "baseUrl": "https://azorafly.com",
+   "engine": "iken",
+   "latestPath": "/",
+   "searchTemplate": "/?s={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/chapter']",
+    "pageImage": "#readerarea img, .reading-content img, .chapter-content img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "lionz",
+   "name": "مانجا ليونز",
+   "baseUrl": "https://lionzmanga.com",
+   "engine": "madara",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": ".page-item-detail, .c-tabs-item__content",
+    "title": ".post-title a, h3 a, h5 a",
+    "cover": "img",
+    "link": "a[href]",
+    "chapterLink": ".wp-manga-chapter a",
+    "pageImage": ".reading-content img, .page-break img"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "asscans",
+   "name": "أساسن سكانز",
+   "baseUrl": "https://as-scans.net",
+   "engine": "generic",
+   "icon": "https://as-scans.net/icon.png",
+   "latestPath": "/comics",
+   "searchTemplate": "/comics?search={q}",
+   "mangaPrefix": "/comics/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/reader/']",
+    "pageImage": "img[src*='/uploads/comics/chapters/']"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "manhwalek",
+   "name": "مانهوا ليك",
+   "baseUrl": "https://manhwalek.com",
+   "engine": "generic",
+   "icon": "https://manhwalek.com/assets/favicon.png",
+   "latestPath": "/manga",
+   "searchTemplate": "/manga?search={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "pageImage": "img[src*='image-']"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "daoscans",
+   "name": "داو سكانز",
+   "baseUrl": "https://daoscans.com",
+   "engine": "generic",
+   "icon": "https://daoscans.com/favicon.svg",
+   "latestPath": "/manga",
+   "searchTemplate": "/manga?q={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "chapterLink": "a[href*='/chapter/']",
+    "pageUrlPattern": "(/api/chapter-pages/[0-9a-f-]+\\?part=\\d+)"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "arabicmanga",
+   "name": "مانجا عربية",
+   "baseUrl": "https://arabicmangaa.com",
+   "engine": "api",
+   "icon": "https://arabicmangaa.com/icons/android-192.png",
+   "latestPath": "/catalog",
+   "searchTemplate": "/catalog?q={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "api": {
+    "type": "seriesRest",
+    "listPath": "/api/series?published=1&sort=latest&offset={offset}",
+    "searchPath": "/api/series?published=1&q={q}",
+    "detailPath": "/api/series/{slug}?chapterPage={page}",
+    "pagesPath": "/api/chapters/{id}/pages",
+    "pageImagePath": "/api/chapters/{id}/pages/{position}",
+    "coverPath": "/api/covers/{id}?w=480"
+   },
+   "language": "ar"
+  },
+  {
+   "id": "madox",
+   "name": "مادوكس",
+   "baseUrl": "https://madoxmanga.com",
+   "engine": "api",
+   "icon": "https://madoxmanga.com/icon-192.png?v=2",
+   "latestPath": "/manga",
+   "searchTemplate": "/manga?q={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "api": {
+    "type": "seoLogin",
+    "pageCandidates": [
+     "{base}/api/works/{wid}/chapters/{n}/pages",
+     "{base}/api/works/{wid}/chapter/{n}",
+     "{base}/api/browse/w/{wid}/chapter/{n}",
+     "{base}/api/chapters/{wid}-{n}/pages"
+    ]
+   },
+   "language": "ar"
+  },
+  {
+   "id": "mangadex",
+   "name": "MangaDex",
+   "baseUrl": "https://mangadex.org",
+   "engine": "api",
+   "language": "en",
+   "latestPath": "/",
+   "searchTemplate": "/search?q={q}",
+   "mangaPrefix": "/title/",
+   "enabled": true,
+   "version": 1,
+   "headers": {
+    "User-Agent": "MangaHub/1.3.9"
+   },
+   "api": {
+    "type": "mangadex",
+    "apiBase": "https://api.mangadex.org"
+   }
+  },
+  {
+   "id": "mangaread",
+   "name": "MangaRead",
+   "baseUrl": "https://www.mangaread.org",
+   "engine": "madara",
+   "language": "en",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1
+  },
+  {
+   "id": "mangapill",
+   "name": "MangaPill",
+   "baseUrl": "https://mangapill.com",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/mangas/new",
+   "searchTemplate": "/search?q={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "headers": {
+    "Referer": "https://mangapill.com/"
+   },
+   "selectors": {
+    "listItem": "a[href^='/manga/']",
+    "chapterLink": "a[href^='/chapters/']",
+    "pageImage": "img.js-page"
+   }
+  },
+  {
+   "id": "mgeko",
+   "name": "Mgeko",
+   "baseUrl": "https://www.mgeko.cc",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/jumbo/manga/",
+   "searchTemplate": "/search/?search={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 2,
+   "selectors": {
+    "listItem": "li.novel-item",
+    "title": "h4.novel-title",
+    "chapterLink": "a[href*='/reader/en/']",
+    "pageImage": "img.mgr-page"
+   }
+  },
+  {
+   "id": "demonicscans",
+   "name": "Demonic Scans",
+   "baseUrl": "https://demonicscans.org",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/lastupdates.php?list=2",
+   "searchTemplate": "/search.php?manga={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 2,
+   "selectors": {
+    "chapterLink": "a[href*='chaptered.php']",
+    "pageImage": "img.imgholder"
+   }
+  },
+  {
+   "id": "mangakatana",
+   "name": "MangaKatana",
+   "baseUrl": "https://mangakatana.com",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/",
+   "searchTemplate": "/?search={q}&search_by=book_name",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": "div.item",
+    "title": "h3.title a",
+    "link": "h3.title a"
+   }
+  },
+  {
+   "id": "mangafreak",
+   "name": "MangaFreak",
+   "baseUrl": "https://ww3.mangafreak.me",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/",
+   "searchTemplate": "/Find/{q}",
+   "mangaPrefix": "/Manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "searchCase": "titleUnderscore",
+    "listItem": "div.manga_search_item",
+    "title": "h3 a",
+    "link": "h3 a",
+    "chapterLink": "a[href^='/Read']",
+    "pageImage": "img#gohere"
+   }
+  },
+  {
+   "id": "manhuaplus",
+   "name": "ManhuaPlus",
+   "baseUrl": "https://manhuaplus.com",
+   "engine": "madara",
+   "language": "en",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1
+  },
+  {
+   "id": "manhwabuddy",
+   "name": "ManhwaBuddy",
+   "baseUrl": "https://manhwabuddy.com",
+   "engine": "themesia",
+   "language": "en",
+   "latestPath": "/",
+   "searchTemplate": "/search/?s={q}",
+   "mangaPrefix": "/manhwa/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": ".latest-item",
+    "title": ".mm-name a",
+    "link": ".mm-name a"
+   }
+  },
+  {
+   "id": "mangasushi",
+   "name": "MangaSushi",
+   "baseUrl": "https://mangasushi.org",
+   "engine": "madara",
+   "language": "en",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1
+  },
+  {
+   "id": "mangabolt",
+   "name": "MangaBolt",
+   "baseUrl": "https://mangabolt.com",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/",
+   "searchTemplate": "/search?q={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listItem": "article.series-card",
+    "title": "h3 a",
+    "link": "h3 a",
+    "chapterLink": "a[href^='/chapters/']"
+   }
+  },
+  {
+   "id": "weebcentral",
+   "name": "WeebCentral",
+   "baseUrl": "https://weebcentral.com",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/",
+   "searchTemplate": "/search/data?text={q}",
+   "mangaPrefix": "/series/",
+   "enabled": true,
+   "version": 1,
+   "headers": {
+    "HX-Request": "true",
+    "Referer": "https://weebcentral.com/search"
+   },
+   "selectors": {
+    "listItem": "a[href^='https://weebcentral.com/series/']",
+    "chapterLink": "a[href^='/chapters/']",
+    "pagesSuffix": "/images?reading_style=long_strip",
+    "pageImage": "#chapter-images img"
+   }
+  },
+  {
+   "id": "mangatown",
+   "name": "MangaTown",
+   "baseUrl": "https://www.mangatown.com",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/latest/",
+   "searchTemplate": "/search.php?name={q}",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "pageImage": "img.image"
+   }
+  },
+  {
+   "id": "manhuahot",
+   "name": "ManhuaHot",
+   "baseUrl": "https://manhuahot.com",
+   "engine": "madara",
+   "language": "en",
+   "latestPath": "/manga/?m_orderby=latest",
+   "searchTemplate": "/?s={q}&post_type=wp-manga",
+   "mangaPrefix": "/manga/",
+   "enabled": true,
+   "version": 1
+  },
+  {
+   "id": "comizy",
+   "name": "Comizy",
+   "baseUrl": "https://comizy.io",
+   "engine": "generic",
+   "language": "en",
+   "latestPath": "/latest",
+   "searchTemplate": "/search?q={q}",
+   "mangaPrefix": "/",
+   "enabled": true,
+   "version": 1,
+   "selectors": {
+    "listMode": "rscItems",
+    "chapterLink": "a[data-chapter-row]",
+    "chapterTitle": "[data-chapter-name]"
+   }
+  }
+ ]
 }

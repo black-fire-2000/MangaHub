@@ -332,14 +332,26 @@ class AppearanceSettingsPage extends ConsumerWidget {
         },
       ),
       settingRow(
-        title: s.ar ? 'اللغة' : 'Language',
-        subtitle: settings.arabic ? 'العربية' : 'English',
+        title: s.ar ? 'لغة التطبيق' : 'App language',
+        subtitle: switch (settings.appLanguage) {
+          AppLanguage.system => s.ar
+              ? 'تلقائي (لغة الجهاز: ${settings.arabic ? 'العربية' : 'English'})'
+              : 'Automatic (device: ${settings.arabic ? 'العربية' : 'English'})',
+          AppLanguage.arabic => 'العربية',
+          AppLanguage.english => 'English',
+        },
         onTap: () async {
-          final v = await pickOption(context, s.ar ? 'اللغة' : 'Language',
-              ['العربية', 'English'], settings.arabic ? 0 : 1, s);
-          if (v != null) {
-            notifier.update((st) => st.copyWith(arabic: v == 0));
-          }
+          final v = await pickOption(
+              context,
+              s.ar ? 'لغة التطبيق' : 'App language',
+              [
+                s.ar ? 'تلقائي (لغة الجهاز)' : 'Automatic (device language)',
+                'العربية',
+                'English',
+              ],
+              settings.appLanguage.index,
+              s);
+          if (v != null) notifier.setAppLanguage(AppLanguage.values[v]);
         },
       ),
       settingRow(
@@ -352,7 +364,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
       ),
       settingRow(
         title: s.ar ? 'لون التمييز' : 'Accent colour',
-        subtitle: accentPalette[settings.accentIndex.clamp(0, 5)].$1,
+        subtitle: accentName(settings.accentIndex, s.ar),
         trailing: Container(
           width: 26, height: 26,
           decoration: BoxDecoration(
@@ -362,7 +374,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
           final v = await pickOption(
               context,
               s.ar ? 'لون التمييز' : 'Accent colour',
-              accentPalette.map((e) => e.$1).toList(),
+              [for (var i = 0; i < accentPalette.length; i++) accentName(i, s.ar)],
               settings.accentIndex.clamp(0, 5),
               s);
           if (v != null) {
@@ -1404,7 +1416,7 @@ class MoreSettingsPage extends ConsumerWidget {
                     builder: (_) => const AdminPanelScreen())),
             child: settingRow(
               title: s.ar ? 'حول' : 'About',
-              subtitle: '${s.version}: 1.3.4',
+              subtitle: '${s.version}: 1.3.9',
             ),
           ),
         ]);

@@ -22,6 +22,12 @@ const accentPalette = <(String, Color, Color)>[
   ('بنفسجي', Color(0xFFBF5AF2), Color(0xFF9D3FD1)),
 ];
 
+const accentNamesEn = ['Calm blue', 'Sky', 'Green', 'Orange', 'Pink', 'Purple'];
+
+String accentName(int index, bool ar) => ar
+    ? accentPalette[index.clamp(0, accentPalette.length - 1)].$1
+    : accentNamesEn[index.clamp(0, accentNamesEn.length - 1)];
+
 void applyAccent(int index) {
   final entry = accentPalette[index.clamp(0, accentPalette.length - 1)];
   calmBlue = entry.$2;

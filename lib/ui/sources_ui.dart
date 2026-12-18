@@ -610,7 +610,7 @@ Future<void> updateSourcesFromGithub(
       title: Text(s.ar
           ? 'تحديث المصادر من GitHub (إصدار ${catalog.version})'
           : 'Update sources from GitHub (v${catalog.version})'),
-      content: Text(result.summary.summaryAr()),
+      content: Text(s.ar ? result.summary.summaryAr() : result.summary.summaryEn()),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(dctx, false),

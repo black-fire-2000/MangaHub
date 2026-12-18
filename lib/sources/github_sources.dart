@@ -62,6 +62,11 @@ class SourcesMerge {
       : 'أُضيف ${added.length} وحُدّث ${updated.length}'
           '${added.isNotEmpty ? ' — جديد: ${added.join('، ')}' : ''}'
           '${updated.isNotEmpty ? ' — محدّث: ${updated.join('، ')}' : ''}';
+  String summaryEn() => isEmpty
+      ? 'Sources already up to date'
+      : 'Added ${added.length}, updated ${updated.length}'
+          '${added.isNotEmpty ? ' — new: ${added.join(', ')}' : ''}'
+          '${updated.isNotEmpty ? ' — updated: ${updated.join(', ')}' : ''}';
 }
 
 /// دمج نقي: الجديد يُضاف (إن سُمح)، والموجود يُحدّث عند اختلاف

@@ -3,6 +3,9 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/settings.dart';
 import '../../ui/widgets.dart';
 import 'delta_update_service.dart';
 
@@ -10,7 +13,7 @@ import 'delta_update_service.dart';
 /// surface (floating chrome only), spring entrance, press scale 0.97, no
 /// ripple. Every button is wired: check -> download patch (or full APK on
 /// any failure) -> verify -> system installer.
-class DeltaUpdateSheet extends StatefulWidget {
+class DeltaUpdateSheet extends ConsumerStatefulWidget {
   const DeltaUpdateSheet({super.key, required this.service});
 
   final DeltaUpdateService service;
@@ -20,15 +23,13 @@ class DeltaUpdateSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: DeltaUpdateSheet(service: service),
-      ),
+      // الاتجاه يتبع لغة الواجهة (RTL عربي / LTR إنجليزي) من MaterialApp.
+      builder: (_) => DeltaUpdateSheet(service: service),
     );
   }
 
   @override
-  State<DeltaUpdateSheet> createState() => _DeltaUpdateSheetState();
+  ConsumerState<DeltaUpdateSheet> createState() => _DeltaUpdateSheetState();
 }
 
 enum _Phase {
@@ -41,7 +42,7 @@ enum _Phase {
   error,
 }
 
-class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
+class _DeltaUpdateSheetState extends ConsumerState<DeltaUpdateSheet>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spring;
   _Phase _phase = _Phase.checking;
@@ -49,6 +50,7 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
   double _progress = 0;
   String? _apkPath;
   String? _error;
+  bool get _ar => ref.read(settingsProvider).arabic;
   bool _usedFullFallback = false;
 
   @override
@@ -92,7 +94,9 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
         _phase = _Phase.error;
         _error = e is StateError
             ? e.message
-            : 'تعذّر التحقق من التحديث. تحقق من الاتصال وحاول مرة أخرى.';
+            : (_ar
+                ? 'تعذّر التحقق من التحديث. تحقق من الاتصال وحاول مرة أخرى.'
+                : 'Could not check for updates. Check your connection and retry.');
       });
     }
   }
@@ -145,7 +149,9 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
       if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
-        _error = 'فشل تنزيل التحديث أو التحقق منه. لم يتغيّر شيء في التطبيق.';
+        _error = _ar
+            ? 'فشل تنزيل التحديث أو التحقق منه. لم يتغيّر شيء في التطبيق.'
+            : 'Update download or verification failed. Nothing changed.';
       });
     }
   }
@@ -158,7 +164,8 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
     await widget.service.install(_apkPath!);
   }
 
-  String _mb(int bytes) => '${(bytes / 1000000).toStringAsFixed(1)} ميجا';
+  String _mb(int bytes) =>
+      '${(bytes / 1000000).toStringAsFixed(1)} ${_ar ? 'ميجا' : 'MB'}';
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +202,7 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'تحديث التطبيق',
+                    _ar ? 'تحديث التطبيق' : 'App update',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -218,18 +225,20 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
     switch (_phase) {
       case _Phase.checking:
         return [
-          _hint('جارٍ التحقق من وجود تحديث…', textColor),
+          _hint(_ar ? 'جارٍ التحقق من وجود تحديث…' : 'Checking for updates…', textColor),
           const SizedBox(height: 16),
           LinearProgressIndicator(color: accent),
         ];
       case _Phase.upToDate:
         return [
           _hint(
-            'أنت على أحدث نسخة (${_check!.installed.versionName}).',
+            _ar
+                ? 'أنت على أحدث نسخة (${_check!.installed.versionName}).'
+                : 'You are on the latest version (${_check!.installed.versionName}).',
             textColor,
           ),
           const SizedBox(height: 16),
-          _button('تمام', accent, () => Navigator.of(context).pop()),
+          _button(_ar ? 'تمام' : 'OK', accent, () => Navigator.of(context).pop()),
         ];
       case _Phase.available:
         final isPatch = _check!.plan == UpdatePlan.patch;
@@ -239,23 +248,28 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
             : null;
         return [
           _hint(
-            'نسخة جديدة ${manifest!.versionName} متاحة'
-            '${manifest.notesAr != null ? '\n${manifest.notesAr}' : ''}',
+            '${_ar ? 'نسخة جديدة ${manifest!.versionName} متاحة' : 'New version ${manifest!.versionName} available'}'
+            '${manifest.notesAr == null ? '' : '\n${manifest.notesAr}'}',
             textColor,
           ),
           const SizedBox(height: 12),
           _hint(
             isPatch
-                ? 'حجم التحديث ${_mb(manifest.patchSize!)} فقط بدل '
-                      '${_mb(manifest.apkSize)} كاملة (توفير $saving٪).'
-                : 'حجم التحديث ${_mb(manifest.apkSize)}.',
+                ? (_ar
+                    ? 'حجم التحديث ${_mb(manifest.patchSize!)} فقط بدل '
+                        '${_mb(manifest.apkSize)} كاملة (توفير $saving٪).'
+                    : 'Update size is only ${_mb(manifest.patchSize!)} instead of '
+                        '${_mb(manifest.apkSize)} full (saving $saving%).')
+                : (_ar
+                    ? 'حجم التحديث ${_mb(manifest.apkSize)}.'
+                    : 'Update size ${_mb(manifest.apkSize)}.'),
             textColor,
           ),
           const SizedBox(height: 16),
-          _button('نزّل التحديث', accent, _startUpdate),
+          _button(_ar ? 'نزّل التحديث' : 'Download update', accent, _startUpdate),
           const SizedBox(height: 8),
           _button(
-            'لاحقًا',
+            _ar ? 'لاحقًا' : 'Later',
             accent,
             () => Navigator.of(context).pop(),
             filled: false,
@@ -266,8 +280,12 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
         return [
           _hint(
             _usedFullFallback
-                ? 'تعذّر التحديث الصغير، جارٍ تنزيل النسخة الكاملة…'
-                : 'جارٍ تنزيل التحديث والتحقق منه…',
+                ? (_ar
+                    ? 'تعذّر التحديث الصغير، جارٍ تنزيل النسخة الكاملة…'
+                    : 'Small update failed, downloading the full version…')
+                : (_ar
+                    ? 'جارٍ تنزيل التحديث والتحقق منه…'
+                    : 'Downloading and verifying the update…'),
             textColor,
           ),
           const SizedBox(height: 16),
@@ -278,15 +296,17 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
       case _Phase.ready:
         return [
           _hint(
-            'التحديث جاهز وتم التحقق من سلامته وتوقيعه. '
-            'سيطلب أندرويد تأكيد التثبيت.',
+            _ar
+                ? 'التحديث جاهز وتم التحقق من سلامته وتوقيعه. '
+                    'سيطلب أندرويد تأكيد التثبيت.'
+                : 'Update is ready and verified. Android will ask to confirm install.',
             textColor,
           ),
           const SizedBox(height: 16),
-          _button('ثبّت الآن', accent, _install),
+          _button(_ar ? 'ثبّت الآن' : 'Install now', accent, _install),
           const SizedBox(height: 8),
           _button(
-            'لاحقًا',
+            _ar ? 'لاحقًا' : 'Later',
             accent,
             () => Navigator.of(context).pop(),
             filled: false,
@@ -294,12 +314,12 @@ class _DeltaUpdateSheetState extends State<DeltaUpdateSheet>
         ];
       case _Phase.error:
         return [
-          _hint(_error ?? 'حدث خطأ.', textColor),
+          _hint(_error ?? (_ar ? 'حدث خطأ.' : 'Something went wrong.'), textColor),
           const SizedBox(height: 16),
-          _button('حاول مرة أخرى', accent, _runCheck),
+          _button(_ar ? 'حاول مرة أخرى' : 'Try again', accent, _runCheck),
           const SizedBox(height: 8),
           _button(
-            'إغلاق',
+            _ar ? 'إغلاق' : 'Close',
             accent,
             () => Navigator.of(context).pop(),
             filled: false,

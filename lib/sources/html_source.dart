@@ -118,7 +118,9 @@ class HtmlSource implements MangaSource {
     for (final attr in ['data-src', 'data-lazy-src', 'data-original', 'src']) {
       final v = img.attributes[attr];
       if (v != null && v.isNotEmpty && !v.startsWith('data:') &&
-          !v.contains('dflazy') && !v.contains('placeholder')) {
+          !v.startsWith('#') && !v.startsWith('javascript:') &&
+          !v.contains('dflazy') && !v.contains('placeholder') &&
+          !v.contains('nocover')) {
         return _abs(v, pageUrl);
       }
     }
@@ -158,10 +160,90 @@ class HtmlSource implements MangaSource {
     return !bad.contains(segments.first);
   }
 
+  /// قوائم Next.js RSC: الأعمال داخل ssrItems JSON مضمّن بلا روابط
+  /// HTML (Comizy). يُفعَّل بـ selectors.listMode = rscItems.
+  List<MangaItem> _parseListRsc(String body, String pageUrl) {
+    // فك سلاسل RSC نفسها أولًا (push([1,"..."])) حتى لا تكسر
+    // علامات تنصيص داخل الوصف بنية JSON.
+    final decoded = StringBuffer();
+    for (final m in RegExp(r'self\.__next_f\.push\(\[\d+,"').allMatches(body)) {
+      var i = m.end;
+      final buf = StringBuffer('"');
+      var esc = false;
+      for (; i < body.length; i++) {
+        final ch = body[i];
+        buf.write(ch);
+        if (esc) { esc = false; continue; }
+        if (ch == r'\') { esc = true; continue; }
+        if (ch == '"') break;
+      }
+      try {
+        decoded.write(jsonDecode(buf.toString()));
+      } catch (_) {}
+    }
+    final unescaped = body.contains('"ssrItems":[')
+        ? body
+        : (decoded.isEmpty
+            ? body.replaceAll(r'\"', '"')
+            : decoded.toString());
+    final start = unescaped.indexOf('"ssrItems":[');
+    if (start < 0) return [];
+    final arrStart = unescaped.indexOf('[', start);
+    var depth = 0;
+    var inStr = false;
+    var esc = false;
+    int? arrEnd;
+    for (var i = arrStart; i < unescaped.length; i++) {
+      final ch = unescaped[i];
+      if (esc) { esc = false; continue; }
+      if (ch == r'\') { esc = true; continue; }
+      if (ch == '"') inStr = !inStr;
+      if (inStr) continue;
+      if (ch == '[' || ch == '{') depth++;
+      if (ch == ']' || ch == '}') {
+        depth--;
+        if (depth == 0) { arrEnd = i; break; }
+      }
+    }
+    if (arrEnd == null) return [];
+    try {
+      final list = jsonDecode(unescaped.substring(arrStart, arrEnd + 1));
+      if (list is! List) return [];
+      return [
+        for (final e in list)
+          if (e is Map && (e['url'] ?? e['slug']) != null)
+            MangaItem(
+              sourceId: config.id,
+              url: _abs((e['url'] ?? '/${e['slug']}').toString(), pageUrl),
+              title: (e['name'] ?? e['title'] ?? e['slug']).toString(),
+              coverUrl: e['cover']?.toString(),
+              status: e['status']?.toString(),
+              latestChapter: e['displayChapters']?.toString(),
+              adult: looksAdult((e['name'] ?? '').toString()),
+            ),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
   List<MangaItem> _parseList(String body, String pageUrl) {
+    if (config.selectors['listMode'] == 'rscItems') {
+      final rsc = _parseListRsc(body, pageUrl);
+      if (rsc.isNotEmpty) return rsc;
+    }
     final doc = html_parser.parse(body);
     final custom = _parseListCustom(doc, pageUrl);
     if (custom.isNotEmpty) return custom;
+    // Madara بلا محددات مخصصة: بطاقات النتائج/الأحدث القياسية، وإلا
+    // التقط المحلل العام روابط الشريط الجانبي وعناوين أغلفة غريبة.
+    if (config.engine == SourceEngineType.madara) {
+      for (final itemSel in ['.c-tabs-item', '.page-item-detail']) {
+        final madara = _parseListCustomInner(doc, pageUrl,
+            {'link': '.post-title a', 'title': '.post-title'}, itemSel);
+        if (madara.isNotEmpty) return madara;
+      }
+    }
     final seen = <String>{};
     final items = <MangaItem>[];
     for (final a in doc.querySelectorAll('a[href]')) {
@@ -171,6 +253,9 @@ class HtmlSource implements MangaSource {
       var title = (a.attributes['title'] ?? '').trim();
       final img = a.querySelector('img');
       if (title.isEmpty) title = (img?.attributes['alt'] ?? '').trim();
+      // أغلفة بلا عنوان حقيقي (MangaKatana: alt="[Cover]") لا تُحتسب.
+      if (title == '[Cover]' || title == 'Cover') title = '';
+      if (title.startsWith('Cover for ')) title = title.substring(10);
       if (title.isEmpty) title = a.text.trim();
       Element? scope = a;
       for (var i = 0; i < 4 && scope != null; i++) {
@@ -247,8 +332,12 @@ class HtmlSource implements MangaSource {
       if (seen.contains(url)) continue;
       var title = sel['title'] != null
           ? (el.querySelector(sel['title']!)?.text.trim() ?? '')
-          : (linkEl?.attributes['title'] ?? linkEl?.text.trim() ?? '');
+          : (linkEl?.attributes['title'] ??
+              linkEl?.attributes['aria-label']?.replaceFirst('Open ', '') ??
+              linkEl?.text.trim() ??
+              '');
       title = title.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (title.startsWith('Cover for ')) title = title.substring(10);
       if (title.length < 2) continue;
       final img = sel['cover'] != null
           ? el.querySelector(sel['cover']!)
@@ -282,18 +371,41 @@ class HtmlSource implements MangaSource {
 
   @override
   Future<List<MangaItem>> search(String query) async {
+    // مواقع تعرض كل أعمالها في صفحة قائمة واحدة والبحث فيها عند العميل
+    // (Vortex/HiveToons): اجلب القائمة ورشّح بالعنوان محليًا.
+    if (config.selectors['searchMode'] == 'clientFilter') {
+      final url = '${config.baseUrl}${config.searchTemplate}';
+      final body = await _get(url);
+      final words = query
+          .toLowerCase()
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .toList();
+      return _parseList(body, url)
+          .where((item) {
+            final hay =
+                '${item.title} ${item.url}'.toLowerCase().replaceAll('-', ' ');
+            return words.every(hay.contains);
+          })
+          .toList();
+    }
+    // قالب بحث معرّف فيه {q} يُوثق به وحده: تجربة قوالب أخرى عند
+    // صفر نتائج كانت ترجع أحدث الأعمال كأنها نتائج بحث (تضليل).
     final templates = <String>[
       config.searchTemplate,
-      '/?s={q}&post_type=wp-manga',
-      '/search?keyword={q}',
-      '/search?q={q}',
-      '/?s={q}',
-      '/browse?search={q}',
+      if (!config.searchTemplate.contains('{q}')) ...[
+        '/?s={q}&post_type=wp-manga',
+        '/search?keyword={q}',
+        '/search?q={q}',
+        '/?s={q}',
+        '/browse?search={q}',
+      ],
     ];
     final seenTemplates = <String>{};
     for (final template in templates) {
       if (!seenTemplates.add(template)) continue;
-      final path = template.replaceAll('{q}', Uri.encodeQueryComponent(query));
+      final path = template.replaceAll(
+          '{q}', Uri.encodeQueryComponent(_transformQuery(query)));
       final url = '${config.baseUrl}$path';
       try {
         final body = await _get(url);
@@ -304,6 +416,21 @@ class HtmlSource implements MangaSource {
       }
     }
     return [];
+  }
+
+  /// تحويل صيغة الاستعلام لمواقع تطلب slug في مسار البحث
+  /// (selectors.searchCase: underscore | titleUnderscore).
+  String _transformQuery(String query) {
+    final words = query.trim().split(RegExp(r'\s+'));
+    return switch (config.selectors['searchCase']) {
+      'underscore' => words.join('_').toLowerCase(),
+      'titleUnderscore' => words
+          .map((w) => w.isEmpty
+              ? w
+              : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+          .join('_'),
+      _ => query,
+    };
   }
 
   @override
@@ -352,7 +479,7 @@ class HtmlSource implements MangaSource {
           status: _parseStatus(doc, body) ?? item.status,
           rating: _parseRating(doc, body),
           year: _parseYear(body),
-          language: 'العربية'),
+          language: config.language == 'en' ? 'English' : 'العربية'),
       chapters,
       related: _parseRelated(doc, item),
     );
@@ -433,10 +560,12 @@ class HtmlSource implements MangaSource {
         .hasMatch(text)) {
       // لا نعلن اكتمالًا إن وُجدت «مستمرة» صراحة أيضًا.
       if (!text.contains('مستمرة') && !text.contains('Ongoing')) {
-        return 'مكتملة';
+        return config.language == 'en' ? 'Completed' : 'مكتملة';
       }
     }
-    if (text.contains('مستمرة') || text.contains('Ongoing')) return 'مستمرة';
+    if (text.contains('مستمرة') || text.contains('Ongoing')) {
+      return config.language == 'en' ? 'Ongoing' : 'مستمرة';
+    }
     return null;
   }
 
@@ -514,6 +643,16 @@ class HtmlSource implements MangaSource {
     return _parseChaptersGeneric(doc, mangaUrl);
   }
 
+  bool _isShortcutChapterLink(String text) {
+    final t = text.toLowerCase();
+    return t == 'first chapter' ||
+        t == 'last chapter' ||
+        t == 'read first' ||
+        t == 'read last' ||
+        t == 'الفصل الأول' ||
+        t == 'الفصل الأخير';
+  }
+
   List<ChapterItem> _parseChaptersCustom(
       Document doc, String mangaUrl, String chapterSel) {
     {
@@ -524,14 +663,28 @@ class HtmlSource implements MangaSource {
         if (href == null) continue;
         final url = _abs(href, mangaUrl).split('#').first;
         if (!seenC.add(url)) continue;
-        final text = a.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        var text = a.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        // عنوان الفصل في عنصر داخلي محدد (Comizy: [data-chapter-name])
+        // وإلا اختلط برقم الصف والتاريخ بلا فواصل.
+        final titleSel = config.selectors['chapterTitle'];
+        if (titleSel != null && titleSel.isNotEmpty) {
+          final el = a.querySelector(titleSel);
+          if (el != null && el.text.trim().isNotEmpty) {
+            text = el.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+          }
+        }
+        if (_isShortcutChapterLink(text)) continue;
         var number = parseChapterNumber(text);
-        if (number == 0) number = parseChapterNumber(url);
+        if (number == 0) {
+          number = parseChapterNumber(Uri.parse(url).pathSegments.lastOrNull ?? '');
+        }
         final dateEl = a.parent?.querySelector(
             '[class*="date"], time, [data-date]');
         out.add(ChapterItem(
             url: url,
-            title: text.isEmpty ? 'فصل ${number.toStringAsFixed(0)}' : text,
+            title: text.isEmpty
+                ? '${config.language == 'en' ? 'Chapter' : 'فصل'} ${number.toStringAsFixed(0)}'
+                : text,
             number: number,
             dateText: dateEl?.attributes['data-date'] ??
                 dateEl?.text.trim()));
@@ -553,14 +706,19 @@ class HtmlSource implements MangaSource {
       if (url == mangaUrl || seen.contains(url)) continue;
       final path = Uri.tryParse(url)?.path ?? '';
       final text = a.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (_isShortcutChapterLink(text)) continue;
       final isChapter = path.startsWith(mangaPath) &&
               path.length > mangaPath.length ||
           RegExp(r'/(chapter|ch)[-_/]', caseSensitive: false).hasMatch(path) ||
+          RegExp(r'^/chapters?/', caseSensitive: false).hasMatch(path) ||
+          RegExp(r'^/Read\d*_', caseSensitive: false).hasMatch(path) ||
           RegExp(r'-(chapter|ch)-\d', caseSensitive: false).hasMatch(path);
       if (!isChapter) continue;
       if (path.contains('/genre/') || path.contains('/author/')) continue;
       var number = parseChapterNumber(text);
-      if (number == 0) number = parseChapterNumber(path);
+      if (number == 0) {
+        number = parseChapterNumber(path.split('/').where((s) => s.isNotEmpty).lastOrNull ?? '');
+      }
       if (number == 0 && !RegExp(r'فصل|chapter', caseSensitive: false)
           .hasMatch(text)) {
         continue;
@@ -568,7 +726,9 @@ class HtmlSource implements MangaSource {
       seen.add(url);
       chapters.add(ChapterItem(
         url: url,
-        title: text.isEmpty ? 'فصل ${number.toStringAsFixed(number % 1 == 0 ? 0 : 1)}' : text,
+        title: text.isEmpty
+            ? '${config.language == 'en' ? 'Chapter' : 'فصل'} ${number.toStringAsFixed(number % 1 == 0 ? 0 : 1)}'
+            : text,
         number: number,
       ));
     }
@@ -605,6 +765,12 @@ class HtmlSource implements MangaSource {
   @override
   Future<List<String>> pages(ChapterItem chapter) async {
     var url = chapter.url;
+    // مواقع تجلب صور الفصل من نقطة نهاية فرعية (WeebCentral:
+    // /chapters/{id}/images?reading_style=long_strip).
+    final pagesSuffix = config.selectors['pagesSuffix'];
+    if (pagesSuffix != null && pagesSuffix.isNotEmpty) {
+      url = '$url$pagesSuffix';
+    }
     if (config.engine == SourceEngineType.madara &&
         !url.contains('style=list')) {
       url = url.contains('?') ? '$url&style=list' : '$url?style=list';
@@ -629,7 +795,11 @@ class HtmlSource implements MangaSource {
       if (low.contains('logo') || low.contains('icon') ||
           low.contains('avatar') || low.contains('banner') ||
           low.contains('dflazy') || low.endsWith('.svg') ||
-          low.contains('gravatar')) {
+          low.contains('gravatar') || low.contains('favicon') ||
+          low.contains('/static/img/') || low.contains('detail-btn') ||
+          low.contains('/icons/') || low.contains('default.png') ||
+          low.contains('nocover') || low.contains('ocover') ||
+          low.contains('/thumbnails/')) {
         return;
       }
       seen.add(abs);
@@ -691,7 +861,11 @@ class HtmlSource implements MangaSource {
       final low = u.toLowerCase();
       if (jsonSeen.contains(u) || low.contains('logo') ||
           low.contains('cover') || low.contains('avatar') ||
-          low.contains('banner')) {
+          low.contains('banner') || low.contains('favicon') ||
+          low.contains('/static/img/') || low.contains('detail-btn') ||
+          low.contains('/icons/') || low.contains('default.png') ||
+          low.contains('nocover') || low.contains('ocover') ||
+          low.contains('/thumbnails/')) {
         continue;
       }
       jsonSeen.add(u);

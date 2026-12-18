@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,9 +21,47 @@ enum PageFit { fitWidth, fitScreen, fitHeight, original }
 /// المظهر: داكن / فاتح / حسب النظام.
 enum AppThemeMode { dark, light, system }
 
+/// لغة واجهة التطبيق (v1.3.9): تلقائي من لغة الجهاز، أو عربية،
+/// أو English. منفصلة تمامًا عن لغات المصادر (sourceLanguages).
+enum AppLanguage { system, arabic, english }
+
+/// حسم اللغة الفعلية: عربي=true. في «تلقائي» أول لغة جهاز مدعومة
+/// (ar/en) في قائمة لغات الجهاز المفضلة تكسب، وغيرهما إنجليزية.
+bool resolveArabic(AppLanguage choice, Iterable<String> deviceLanguageCodes) {
+  switch (choice) {
+    case AppLanguage.arabic:
+      return true;
+    case AppLanguage.english:
+      return false;
+    case AppLanguage.system:
+      for (final code in deviceLanguageCodes) {
+        final c = code.toLowerCase();
+        if (c == 'ar') return true;
+        if (c == 'en') return false;
+      }
+      return false; // لغة جهاز غير مدعومة -> إنجليزية
+  }
+}
+
+/// أكواد لغات الجهاز الحالية بترتيب التفضيل.
+List<String> deviceLanguageCodes() =>
+    ui.PlatformDispatcher.instance.locales.map((l) => l.languageCode).toList();
+
+/// ترحيل من v1.3.8 (مفتاح bool اسمه arabic، افتراضيه true ويُحفظ مع
+/// أي إعداد): false تعني اختيارًا صريحًا للإنجليزية فيُحترم، أما true
+/// فقد تكون مجرد الافتراضي القديم فتصبح «تلقائي» ليكتشف الجهاز.
+AppLanguage migrateAppLanguage(int? savedIndex, bool? legacyArabic) {
+  if (savedIndex != null) {
+    return AppLanguage.values[savedIndex.clamp(0, AppLanguage.values.length - 1)];
+  }
+  if (legacyArabic == false) return AppLanguage.english;
+  return AppLanguage.system;
+}
+
 class AppSettings {
   final AppThemeMode themeMode;
-  final bool arabic;
+  final bool arabic; // اللغة الفعلية المحسومة (من appLanguage + الجهاز)
+  final AppLanguage appLanguage;
   final String sourceLanguages; // 'ar' أو 'en' أو 'ar,en' — منفصلة عن لغة الواجهة
   final bool sourceLanguagesChosen;
   final int startTab; // 0 المكتبة، 1 الاستكشاف، 2 السجل
@@ -129,6 +168,7 @@ class AppSettings {
   const AppSettings({
     this.themeMode = AppThemeMode.dark,
     this.arabic = true,
+    this.appLanguage = AppLanguage.system,
     this.sourceLanguages = 'ar',
     this.sourceLanguagesChosen = false,
     this.startTab = 0,
@@ -202,7 +242,7 @@ class AppSettings {
   });
 
   AppSettings copyWith({
-    AppThemeMode? themeMode, bool? arabic, String? sourceLanguages, bool? sourceLanguagesChosen, int? startTab,
+    AppThemeMode? themeMode, bool? arabic, AppLanguage? appLanguage, String? sourceLanguages, bool? sourceLanguagesChosen, int? startTab,
     bool? recommendations, bool? recommendationNotifications,
     bool? hideAdult, ReaderMode? readerMode, PageFit? pageFit,
     int? scrollDirection, bool? volumeKeys, bool? autoScroll,
@@ -228,6 +268,7 @@ class AppSettings {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       arabic: arabic ?? this.arabic,
+      appLanguage: appLanguage ?? this.appLanguage,
       sourceLanguages: sourceLanguages ?? this.sourceLanguages,
       sourceLanguagesChosen: sourceLanguagesChosen ?? this.sourceLanguagesChosen,
       startTab: startTab ?? this.startTab,
@@ -307,7 +348,7 @@ class AppSettings {
 
   /// إعدادات قابلة للنسخ الاحتياطي (بدون كوكيز المصادر).
   Map<String, dynamic> toBackupJson() => {
-        'themeMode': themeMode.index, 'arabic': arabic, 'sourceLanguages': sourceLanguages, 'sourceLanguagesChosen': sourceLanguagesChosen,
+        'themeMode': themeMode.index, 'arabic': arabic, 'appLanguage': appLanguage.index, 'sourceLanguages': sourceLanguages, 'sourceLanguagesChosen': sourceLanguagesChosen,
         'startTab': startTab, 'recommendations': recommendations,
         'recommendationNotifications': recommendationNotifications,
         'hideAdult': hideAdult, 'readerMode': readerMode.index,
@@ -366,7 +407,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() {
     _load();
-    return const AppSettings();
+    // أول إطار بلغة الجهاز مباشرة حتى لا تومض العربية على جهاز إنجليزي.
+    return AppSettings(
+        arabic: resolveArabic(AppLanguage.system, deviceLanguageCodes()));
   }
 
   Future<void> _load() async {
@@ -394,9 +437,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
     // يصبح المكتبة.
     final themeIdx = p.getInt('themeMode') ??
         ((p.getBool('dark') ?? true) ? 0 : 1);
+    final appLanguage =
+        migrateAppLanguage(p.getInt('appLanguage'), p.getBool('arabic'));
     state = AppSettings(
       themeMode: AppThemeMode.values[themeIdx.clamp(0, 2)],
-      arabic: p.getBool('arabic') ?? true,
+      arabic: resolveArabic(appLanguage, deviceLanguageCodes()),
+      appLanguage: appLanguage,
       sourceLanguages: p.getString('sourceLanguages') ?? 'ar',
       sourceLanguagesChosen: p.getBool('sourceLanguagesChosen') ?? false,
       startTab: (p.getInt('startTabV2') ?? 0).clamp(0, 2),
@@ -485,6 +531,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final s = state;
     await p.setInt('themeMode', s.themeMode.index);
     await p.setBool('arabic', s.arabic);
+    await p.setInt('appLanguage', s.appLanguage.index);
     await p.setString('sourceLanguages', s.sourceLanguages);
     await p.setBool('sourceLanguagesChosen', s.sourceLanguagesChosen);
     await p.setInt('startTabV2', s.startTab);
@@ -568,9 +615,24 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   AppSettings get current => state;
 
+  /// تغيير لغة الواجهة: يُحفظ ويُطبق فورًا (إعادة بناء MaterialApp
+  /// بالـ locale الجديد) دون إعادة تشغيل، ولا يمس لغات المصادر.
+  void setAppLanguage(AppLanguage choice) {
+    update((s) => s.copyWith(
+        appLanguage: choice,
+        arabic: resolveArabic(choice, deviceLanguageCodes())));
+  }
+
+  /// تغيّرت لغة الجهاز أثناء التشغيل: في وضع «تلقائي» تتبعها الواجهة.
+  void refreshSystemLanguage() {
+    if (state.appLanguage != AppLanguage.system) return;
+    final ar = resolveArabic(AppLanguage.system, deviceLanguageCodes());
+    if (ar != state.arabic) update((s) => s.copyWith(arabic: ar));
+  }
+
   void clearAutoBackupFolder() {
     state = AppSettings(
-      themeMode: state.themeMode, arabic: state.arabic, sourceLanguages: state.sourceLanguages, sourceLanguagesChosen: state.sourceLanguagesChosen,
+      themeMode: state.themeMode, arabic: state.arabic, appLanguage: state.appLanguage, sourceLanguages: state.sourceLanguages, sourceLanguagesChosen: state.sourceLanguagesChosen,
       startTab: state.startTab, recommendations: state.recommendations,
       recommendationNotifications: state.recommendationNotifications,
       hideAdult: state.hideAdult, readerMode: state.readerMode,
@@ -714,7 +776,18 @@ class SettingsNotifier extends Notifier<AppSettings> {
     }
     update((s) => s.copyWith(
           themeMode: AppThemeMode.values[i('themeMode', 0).clamp(0, 2)],
-          arabic: b('arabic', true),
+          appLanguage: j['appLanguage'] is num
+              ? migrateAppLanguage(i('appLanguage', 0), null)
+              : (b('arabic', true)
+                  ? AppLanguage.arabic
+                  : AppLanguage.english),
+          arabic: resolveArabic(
+              j['appLanguage'] is num
+                  ? migrateAppLanguage(i('appLanguage', 0), null)
+                  : (b('arabic', true)
+                      ? AppLanguage.arabic
+                      : AppLanguage.english),
+              deviceLanguageCodes()),
           sourceLanguages: (j['sourceLanguages'] ?? 'ar').toString(),
           sourceLanguagesChosen: b('sourceLanguagesChosen', false),
           startTab: i('startTab', 0).clamp(0, 2),

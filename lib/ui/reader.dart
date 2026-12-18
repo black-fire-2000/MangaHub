@@ -267,7 +267,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       await prefs.setString('widget_title', item.title);
       await prefs.setString(
         'widget_position',
-        'فصل ${_chapter.number.toStringAsFixed(0)} — صفحة ${_currentPage + 1} من $_total',
+        ref.read(settingsProvider).arabic
+            ? 'فصل ${_chapter.number.toStringAsFixed(0)} — صفحة ${_currentPage + 1} من $_total'
+            : 'Chapter ${_chapter.number.toStringAsFixed(0)} — page ${_currentPage + 1} of $_total',
       );
       await prefs.setString('widget_manga_key', item.key);
       await prefs.setString('widget_chapter_url', _chapter.url);

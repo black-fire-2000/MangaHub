@@ -96,7 +96,7 @@ class PinPad extends StatelessWidget {
 
 /// شاشة إدخال PIN كاملة: عنوان، لوحة، وزر نسيان اختياري.
 /// [onComplete] ترجع true عند قبول الرقم.
-class PinEntryView extends StatefulWidget {
+class PinEntryView extends ConsumerStatefulWidget {
   final String title;
   final String? subtitle;
   final Future<bool> Function(String pin) onComplete;
@@ -118,10 +118,10 @@ class PinEntryView extends StatefulWidget {
   });
 
   @override
-  State<PinEntryView> createState() => _PinEntryViewState();
+  ConsumerState<PinEntryView> createState() => _PinEntryViewState();
 }
 
-class _PinEntryViewState extends State<PinEntryView> {
+class _PinEntryViewState extends ConsumerState<PinEntryView> {
   String _pin = '';
   String? _error;
   bool _busy = false;
@@ -148,7 +148,9 @@ class _PinEntryViewState extends State<PinEntryView> {
     if (!ok) {
       setState(() {
         _pin = '';
-        _error = 'الرقم غير صحيح، حاول تاني';
+        _error = ref.read(settingsProvider).arabic
+            ? 'الرقم غير صحيح، حاول تاني'
+            : 'Incorrect PIN, try again';
       });
     }
   }
@@ -167,6 +169,7 @@ class _PinEntryViewState extends State<PinEntryView> {
 
   @override
   Widget build(BuildContext context) {
+    final ar = ref.watch(settingsProvider).arabic;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.lock_rounded, size: 44, color: calmBlue),
       const SizedBox(height: 16),
@@ -184,10 +187,16 @@ class _PinEntryViewState extends State<PinEntryView> {
         const SizedBox(height: 14),
         Text(
             _pin.length < AppLockService.minPinLength
-                ? 'من 4 إلى 8 أرقام — الأطول أقوى، جرّب 6 أو أكثر'
+                ? (ar
+                    ? 'من 4 إلى 8 أرقام — الأطول أقوى، جرّب 6 أو أكثر'
+                    : '4 to 8 digits — longer is stronger, try 6 or more')
                 : _pin.length < 6
-                    ? 'مقبول، لكن 6 أرقام أو أكثر أقوى بكثير'
-                    : 'طول ممتاز — هذا أصعب في التخمين',
+                    ? (ar
+                        ? 'مقبول، لكن 6 أرقام أو أكثر أقوى بكثير'
+                        : 'Acceptable, but 6+ digits is much stronger')
+                    : (ar
+                        ? 'طول ممتاز — هذا أصعب في التخمين'
+                        : 'Great length — much harder to guess'),
             textAlign: TextAlign.center,
             style: TextStyle(
                 color: _pin.length >= 6
@@ -199,7 +208,7 @@ class _PinEntryViewState extends State<PinEntryView> {
           onPressed: AppLockService.isValidPinFormat(_pin) && !_busy
               ? _submit
               : null,
-          child: const Text('متابعة'),
+          child: Text(ar ? 'متابعة' : 'Continue'),
         ),
       ],
       const SizedBox(height: 18),
@@ -212,7 +221,8 @@ class _PinEntryViewState extends State<PinEntryView> {
       if (widget.onForgot != null)
         TextButton(
           onPressed: widget.onForgot,
-          child: Text(widget.forgotLabel ?? 'نسيت الرقم السري؟'),
+          child: Text(widget.forgotLabel ??
+              (ar ? 'نسيت الرقم السري؟' : 'Forgot your PIN?')),
         ),
     ]);
   }

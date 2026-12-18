@@ -359,7 +359,7 @@ Future<void> importFromOtherApp(BuildContext context, WidgetRef ref) async {
           const SizedBox(height: 10),
           for (final item in preview.items.take(8))
             Text('• ${item.title}'
-                '${item.chapterNumber > 0 ? ' — فصل ${item.chapterNumber.toStringAsFixed(0)}' : ''}'),
+                '${item.chapterNumber > 0 ? ' — ${s.ar ? 'فصل' : 'Chapter'} ${item.chapterNumber.toStringAsFixed(0)}' : ''}'),
           if (preview.items.length > 8)
             Text(s.ar
                 ? '…و${preview.items.length - 8} عملًا آخر'
@@ -428,7 +428,8 @@ Future<void> importFromOtherApp(BuildContext context, WidgetRef ref) async {
       await db.saveProgress(
         mangaKey: key,
         chapterUrl: url,
-        chapterTitle: 'فصل ${item.chapterNumber.toStringAsFixed(0)}',
+        chapterTitle:
+            '${ref.read(settingsProvider).arabic ? 'فصل' : 'Chapter'} ${item.chapterNumber.toStringAsFixed(0)}',
         chapterNumber: item.chapterNumber,
         lastPage: item.page,
         totalPages: 0,
