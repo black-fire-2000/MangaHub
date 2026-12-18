@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/network_limits.dart';
 import '../core/settings.dart';
+import '../features/ads/ads_service.dart';
 import '../features/update/delta_update_service.dart';
 import '../features/update/delta_update_sheet.dart';
 import '../data/app_lock.dart';
@@ -1391,6 +1392,39 @@ class MoreSettingsPage extends ConsumerWidget {
               }
             },
           ),
+          // دعم اختياري بمكافأة: بضغطة المستخدم فقط، ويخفي البانر يومًا.
+          ValueListenableBuilder(
+            valueListenable: AdsService.instance.config,
+            builder: (context, cfg, _) {
+              if (cfg == null || !cfg.rewardedActive) {
+                return const SizedBox.shrink();
+              }
+              return settingRow(
+                title: s.ar ? 'ادعم MangaHub' : 'Support MangaHub',
+                subtitle: cfg.testMode
+                    ? (s.ar
+                        ? 'وضع اختبار الإعلانات مفعّل'
+                        : 'Ads test mode is on')
+                    : (s.ar
+                        ? 'شاهد إعلانًا اختياريًا لإخفاء البانر 24 ساعة'
+                        : 'Watch an optional ad to hide the banner for 24 hours'),
+                trailing: Icon(Icons.favorite_rounded, color: calmBlue),
+                onTap: () async {
+                  final done = await AdsService.instance.showRewarded();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(done
+                            ? (s.ar
+                                ? 'شكرًا لدعمك! البانر مخفي 24 ساعة'
+                                : 'Thanks for your support! Banner hidden for 24 hours')
+                            : (s.ar
+                                ? 'لا إعلان متاح حاليًا، حاول لاحقًا'
+                                : 'No ad available right now, try later'))));
+                  }
+                },
+              );
+            },
+          ),
           // محدّث Delta: يظهر في نسخة التوزيع المباشر فقط (Play يحدّث بنفسه).
           // الرابط مدمج في التطبيق (v1.3.3) — لا حقل رابط في الواجهة.
           FutureBuilder<bool>(
@@ -1416,7 +1450,7 @@ class MoreSettingsPage extends ConsumerWidget {
                     builder: (_) => const AdminPanelScreen())),
             child: settingRow(
               title: s.ar ? 'حول' : 'About',
-              subtitle: '${s.version}: 1.3.9',
+              subtitle: '${s.version}: 1.4.0',
             ),
           ),
         ]);

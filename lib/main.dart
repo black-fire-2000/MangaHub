@@ -19,6 +19,7 @@ import 'ui/reader.dart';
 import 'ui/detail_ui.dart';
 import 'ui/screens.dart';
 import 'ui/settings_screens.dart';
+import 'features/ads/ads_service.dart';
 import 'ui/widgets.dart';
 
 final dbProvider = Provider<AppDb>((ref) => AppDb());
@@ -211,6 +212,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Future.delayed(const Duration(milliseconds: 900), _startupTasks);
+    // إعلانات خفيفة: إعداداتها من GitHub، والبانر في الرئيسية فقط.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AdsService.instance.start(ref.read(dioProvider));
+    });
   }
 
   @override
@@ -462,15 +467,18 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-          child: GlassBottomBar(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const AdsBanner(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+            child: GlassBottomBar(
             index: index,
             icons: icons,
             titles: titles,
-            onTap: (i) => setState(() => _index = i),
+              onTap: (i) => setState(() => _index = i),
+            ),
           ),
-        ),
+        ]),
       ),
     );
   }

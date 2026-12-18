@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "testMode": false,
+  "appId": "211418890",
+  "banner": true,
+  "rewarded": true,
+  "note": "MangaHub ads config (Start.io). Set enabled=false to kill all ads remotely, testMode=true for test ads. App ID from portal.start.io."
+}

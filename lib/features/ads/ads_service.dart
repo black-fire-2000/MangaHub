@@ -1,0 +1,134 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'ads_config.dart';
+
+/// طبقة إعلانات خفيفة (Start.io): بانر صغير منهار حتى يتحمّل،
+/// في الشاشات الرئيسية فقط (لا يظهر في القارئ أبدًا)، ومكافأة
+/// اختيارية بزر صريح. لا Interstitial ولا Splash ولا Return —
+/// معطّلة في إعدادات SDK الأصلية نفسها.
+class AdsService {
+  AdsService._();
+  static final instance = AdsService._();
+
+  static const _channel = MethodChannel('mangahub/ads');
+  static const _cacheKey = 'adsConfigCache';
+  static const _hiddenUntilKey = 'adsBannerHiddenUntil';
+
+  final config = ValueNotifier<AdsConfig?>(null);
+  final bannerLoaded = ValueNotifier<bool>(false);
+  final bannerHiddenUntil = ValueNotifier<int>(0);
+  bool _started = false;
+  bool _nativeReady = false;
+
+  bool get _isPlayFlavor =>
+      const String.fromEnvironment('FLUTTER_APP_FLAVOR') == 'play';
+
+  bool get showBanner {
+    final c = config.value;
+    return !_isPlayFlavor &&
+        c != null &&
+        c.bannerActive &&
+        !bannerHidden(bannerHiddenUntil.value, DateTime.now());
+  }
+
+  Future<void> start(Dio dio) async {
+    if (_started || _isPlayFlavor) return;
+    _started = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'bannerLoaded') bannerLoaded.value = true;
+      if (call.method == 'bannerFailed') bannerLoaded.value = false;
+      return null;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    bannerHiddenUntil.value = prefs.getInt(_hiddenUntilKey) ?? 0;
+    var cfg = AdsConfig.defaults;
+    final cached = prefs.getString(_cacheKey);
+    if (cached != null) {
+      try {
+        cfg = AdsConfig.fromJson(
+            Map<String, dynamic>.from(jsonDecode(cached) as Map));
+      } catch (_) {}
+    }
+    // تحديث عن بُعد من GitHub (مفتاح إيقاف/اختبار/معرفات بلا تحديث تطبيق).
+    try {
+      final res = await dio
+          .get<dynamic>(AdsConfig.configUrl,
+              options: Options(
+                  responseType: ResponseType.json,
+                  receiveTimeout: const Duration(seconds: 8)))
+          .timeout(const Duration(seconds: 10));
+      if (res.data is Map) {
+        cfg = AdsConfig.fromJson(Map<String, dynamic>.from(res.data as Map));
+        await prefs.setString(_cacheKey, jsonEncode(cfg.toJson()));
+      }
+    } catch (_) {
+      // بلا شبكة: الكاش أو الافتراضي المدمج.
+    }
+    config.value = cfg;
+    if (!cfg.active) return;
+    try {
+      await _channel.invokeMethod('init', {
+        'appId': cfg.appId,
+        'testMode': cfg.testMode,
+      });
+      _nativeReady = true;
+    } catch (_) {
+      // منصة بلا إضافة (اختبارات/سطح مكتب): لا إعلانات، لا انهيار.
+    }
+  }
+
+  /// مكافأة اختيارية: تُعرض فقط بضغطة المستخدم. ترجع true عند
+  /// إكمال المشاهدة، وعندها يختفي البانر 24 ساعة.
+  Future<bool> showRewarded() async {
+    final c = config.value;
+    if (c == null || !c.rewardedActive || !_nativeReady) return false;
+    try {
+      final completed =
+          await _channel.invokeMethod<bool>('showRewarded') ?? false;
+      if (completed) {
+        final until = rewardHiddenUntil(DateTime.now());
+        bannerHiddenUntil.value = until;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(_hiddenUntilKey, until);
+      }
+      return completed;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// بانر منهار (1px) حتى يصل إعلان فعلي، ثم 50px فوق الشريط السفلي.
+class AdsBanner extends StatelessWidget {
+  const AdsBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ads = AdsService.instance;
+    return ValueListenableBuilder<AdsConfig?>(
+      valueListenable: ads.config,
+      builder: (context, cfg, _) => ValueListenableBuilder<int>(
+        valueListenable: ads.bannerHiddenUntil,
+        builder: (context, _, _) {
+          if (!ads.showBanner) return const SizedBox.shrink();
+          return ValueListenableBuilder<bool>(
+            valueListenable: ads.bannerLoaded,
+            builder: (context, loaded, _) => AnimatedContainer(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+              height: loaded ? 50 : 1,
+              alignment: Alignment.center,
+              child: const AndroidView(viewType: 'mangahub/banner'),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
