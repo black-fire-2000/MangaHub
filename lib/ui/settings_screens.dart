@@ -1412,7 +1412,10 @@ class MoreSettingsPage extends ConsumerWidget {
                             : 'Watch an optional ad to hide the banner for 24 hours')) +
                     (s.ar
                         ? ' • حالة البانر: ${last == 'loaded' ? 'تم تحميل إعلان' : last == 'failed' ? 'لا إعلان متاح حاليًا' : last == 'init-failed' ? 'تعذرت التهيئة' : 'جارٍ الطلب…'}'
-                        : ' • Banner: ${last == 'loaded' ? 'ad loaded' : last == 'failed' ? 'no ad available' : last == 'init-failed' ? 'init failed' : 'requesting…'}'),
+                        : ' • Banner: ${last == 'loaded' ? 'ad loaded' : last == 'failed' ? 'no ad available' : last == 'init-failed' ? 'init failed' : 'requesting…'}') +
+                    (AdsService.instance.lastAdsDetail.value.isEmpty
+                        ? ''
+                        : ' [${AdsService.instance.lastAdsDetail.value}]'),
                 trailing: Icon(Icons.favorite_rounded, color: calmBlue),
                 onTap: () async {
                   final done = await AdsService.instance.showRewarded();

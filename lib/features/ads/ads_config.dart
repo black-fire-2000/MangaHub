@@ -10,7 +10,7 @@ class AdsConfig {
 
   const AdsConfig({
     this.enabled = true,
-    this.testMode = false,
+    this.testMode = true, // مؤقتًا في v1.4.2 لإثبات الدمج حتى لو فشل جلب ads.json
     this.appId = '211418890',
     this.banner = true,
     this.rewarded = true,

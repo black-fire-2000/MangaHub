@@ -28,6 +28,8 @@ class AdsService {
   bool get _nativeReady => nativeReady.value;
   /// آخر نتيجة طلب بانر: loaded/failed/'' (تظهر في الإعدادات).
   final lastBannerResult = ValueNotifier<String>('');
+  /// سبب فشل SDK الحقيقي كما يرجع من Start.io (يظهر في الإعدادات).
+  final lastAdsDetail = ValueNotifier<String>('');
 
   bool get _isPlayFlavor =>
       const String.fromEnvironment('FLUTTER_APP_FLAVOR') == 'play';
@@ -51,6 +53,10 @@ class AdsService {
       if (call.method == 'bannerFailed') {
         bannerLoaded.value = false;
         lastBannerResult.value = 'failed';
+        lastAdsDetail.value = '${call.arguments ?? ''}';
+      }
+      if (call.method == 'rewardedFailed') {
+        lastAdsDetail.value = 'rewarded: ${call.arguments ?? ''}';
       }
       return null;
     });
@@ -83,15 +89,17 @@ class AdsService {
     // يفشل صامتًا ولا يعيد المحاولة (سبب غياب البانر في v1.4.0).
     if (cfg.active) {
       try {
-        final ok = await _channel.invokeMethod<bool>('init', {
-              'appId': cfg.appId,
-              'testMode': cfg.testMode,
-            }) ??
-            false;
+        final res = await _channel.invokeMethod<dynamic>('init', {
+          'appId': cfg.appId,
+          'testMode': cfg.testMode,
+        });
+        final ok = res is Map ? res['ok'] == true : res == true;
+        if (res is Map) lastAdsDetail.value = '${res['detail'] ?? ''}';
         nativeReady.value = ok;
         if (!ok) lastBannerResult.value = 'init-failed';
-      } catch (_) {
+      } catch (e) {
         lastBannerResult.value = 'init-failed';
+        lastAdsDetail.value = '$e';
       }
     }
     config.value = cfg;

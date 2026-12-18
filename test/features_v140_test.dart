@@ -3,9 +3,9 @@ import 'package:mangahub/features/ads/ads_config.dart';
 
 void main() {
   group('إعدادات Start.io (v1.4.0)', () {
-    test('الافتراضي: App ID الحقيقي وبلا وضع اختبار', () {
+    test('الافتراضي v1.4.2: App ID الحقيقي ووضع اختبار مؤقت لإثبات الدمج', () {
       expect(AdsConfig.defaults.appId, '211418890');
-      expect(AdsConfig.defaults.testMode, isFalse);
+      expect(AdsConfig.defaults.testMode, isTrue);
       expect(AdsConfig.defaults.bannerActive, isTrue);
       expect(AdsConfig.defaults.rewardedActive, isTrue);
     });
